@@ -14,7 +14,9 @@ export default function PublicLayout({
       <AuthModalProvider>
         <Navbar />
         <div className="flex-1">{children}</div>
-        <Footer />
+        <div className="pb-16 md:pb-0">
+          <Footer />
+        </div>
         <AuthModal />
       </AuthModalProvider>
     </SmoothScrollProvider>
