@@ -6,6 +6,7 @@ import { Menu, X } from "lucide-react";
 import { useEffect, useState, type MouseEvent } from "react";
 import ThemeToggle from "@/components/ThemeToggle";
 import { useAuthModal } from "@/components/auth/AuthModalContext";
+import { scrollToTarget } from "@/components/providers/SmoothScrollProvider";
 
 // Hanya bagian yang benar-benar ada di landing page.
 const NAV_ITEMS = [
@@ -36,7 +37,10 @@ export default function Navbar() {
     e.preventDefault();
     setMobileOpen(false);
     if (window.location.pathname === "/") {
-      document.getElementById(targetId)?.scrollIntoView({ block: "start" });
+      const target = document.getElementById(targetId);
+      if (target) {
+        scrollToTarget(target, { offset: targetId === "home" ? 0 : -80 });
+      }
       window.history.pushState(null, "", `/#${targetId}`);
     } else {
       router.push(`/#${targetId}`);

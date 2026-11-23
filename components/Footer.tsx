@@ -3,6 +3,7 @@
 import Link from "next/link";
 import { Mail, MapPin, Phone } from "lucide-react";
 import { useAuthModal } from "@/components/auth/AuthModalContext";
+import { scrollToTarget } from "@/components/providers/SmoothScrollProvider";
 
 // Ubah kontak di sini.
 const EMAIL = "KosanKu@gmail.com";
@@ -10,10 +11,10 @@ const TELEPON = "+62 1234 5678 9012";
 
 // Sama dengan menu di Navbar supaya tujuannya seragam.
 const menu = [
-  { label: "Beranda", href: "/#home" },
-  { label: "Tentang", href: "/#about" },
-  { label: "Daftar kos", href: "/#product" },
-  { label: "Kontak", href: "/#contact" },
+  { label: "Beranda", href: "/#home", targetId: "home" },
+  { label: "Tentang", href: "/#about", targetId: "about" },
+  { label: "Daftar kos", href: "/#product", targetId: "product" },
+  { label: "Kontak", href: "/#contact", targetId: "contact" },
 ];
 
 const labelClass = "text-sm text-ink-12";
@@ -23,6 +24,14 @@ const kontakClass = "flex items-center gap-3 text-sm text-ink-11 max-md:text-[15
 
 export default function Footer() {
   const { openModal } = useAuthModal();
+
+  const handleNavClick = (e: React.MouseEvent<HTMLAnchorElement>, targetId: string) => {
+    if (window.location.pathname === "/") {
+      e.preventDefault();
+      scrollToTarget(`#${targetId}`, { offset: targetId === "home" ? 0 : -80 });
+      window.history.pushState(null, "", `/#${targetId}`);
+    }
+  };
 
   return (
     <footer id="contact" className="hairline-t scroll-mt-20 bg-ground">
@@ -42,7 +51,11 @@ export default function Footer() {
             <ul className="mt-3 flex flex-col">
               {menu.map((item) => (
                 <li key={item.label}>
-                  <Link href={item.href} className={linkClass}>
+                  <Link
+                    href={item.href}
+                    onClick={(e) => handleNavClick(e, item.targetId)}
+                    className={linkClass}
+                  >
                     {item.label}
                   </Link>
                 </li>
@@ -88,9 +101,13 @@ export default function Footer() {
 
         <div className="hairline-t mt-10 flex items-center justify-between gap-4 pt-6 pb-[env(safe-area-inset-bottom)]">
           <p className="text-meta">© KosanKu. Semua hak dilindungi.</p>
-          <Link href="/#home" className="btn btn-ghost btn-sm max-md:h-11">
+          <a
+            href="#home"
+            onClick={(e) => handleNavClick(e, "home")}
+            className="btn btn-ghost btn-sm max-md:h-11"
+          >
             Ke atas
-          </Link>
+          </a>
         </div>
       </div>
     </footer>

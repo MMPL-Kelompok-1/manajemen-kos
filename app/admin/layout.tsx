@@ -3,6 +3,7 @@ import { Building2, ChartColumn, LayoutDashboard, ReceiptText, Users } from "luc
 import { getSession } from "@/lib/auth";
 import AdminSidebar from "@/components/admin/AdminSidebar";
 import type { NavItem } from "@/components/layout/AppShell";
+import SmoothScrollProvider from "@/components/providers/SmoothScrollProvider";
 
 export const instant = false;
 
@@ -23,7 +24,9 @@ export default async function AdminLayout({ children }: { children: React.ReactN
 
   return (
     <AdminSidebar navItems={navItems} title="Dashboard Admin">
-      {children}
+      <SmoothScrollProvider>
+        {children}
+      </SmoothScrollProvider>
     </AdminSidebar>
   );
 }

@@ -2,6 +2,7 @@
 
 import Link from "next/link";
 import { MapPin } from "lucide-react";
+import { motion } from "motion/react";
 import ListingImage from "@/components/ListingImage";
 import EmptyState from "@/components/ui/EmptyState";
 import { formatRupiah } from "@/lib/format";
@@ -10,12 +11,18 @@ import type { Kos } from "@/lib/data";
 export default function ProductExplorer({ items = [] }: { items?: Kos[] }) {
   return (
     <section id="product" className="mx-auto max-w-7xl scroll-mt-20 px-5 py-16 md:px-6 md:py-24">
-      <div className="max-w-2xl">
+      <motion.div
+        initial={{ opacity: 0, y: 24 }}
+        whileInView={{ opacity: 1, y: 0 }}
+        viewport={{ once: true, margin: "-50px" }}
+        transition={{ duration: 0.4, ease: [0.23, 1, 0.32, 1] }}
+        className="max-w-2xl"
+      >
         <h2 className="font-headline text-section">Pilihan kamar</h2>
         <p className="mt-1.5 text-sm text-ink-11 max-md:text-[15px]">
           Harga per bulan, fasilitas, dan sisa kamar untuk setiap kos.
         </p>
-      </div>
+      </motion.div>
 
       {items.length === 0 ? (
         <div className="mt-6">
@@ -26,11 +33,11 @@ export default function ProductExplorer({ items = [] }: { items?: Kos[] }) {
         </div>
       ) : (
         <div className="mt-6 grid gap-4 sm:grid-cols-2 lg:grid-cols-3">
-          {items.map((item) => {
+          {items.map((item, index) => {
             const href = `/kos/${encodeURIComponent(item.id)}`;
             const full = item.roomsLeft <= 0;
             return (
-              <article
+              <div
                 key={item.id}
                 className="surface-raised press-card relative flex flex-col overflow-hidden rounded-container"
               >
@@ -75,7 +82,7 @@ export default function ProductExplorer({ items = [] }: { items?: Kos[] }) {
                     <span className="text-sm text-ink-11">Lihat detail</span>
                   </div>
                 </div>
-              </article>
+              </div>
             );
           })}
         </div>
