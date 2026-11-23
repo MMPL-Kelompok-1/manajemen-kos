@@ -15,14 +15,29 @@ type Props = {
 
 // Angka 24/32 ink-12 dengan label 13/20 langsung di bawahnya.
 // Di HP kartu ini jadi baris label kiri / nilai kanan lewat .stat-list di induknya.
-export default function StatCard({ value, label, tone, title, children, className = "" }: Props) {
+export default function StatCard({
+  value,
+  label,
+  tone,
+  title,
+  children,
+  className = "",
+}: Props) {
   return (
     <div className={`surface-raised min-w-0 p-4 ${className}`}>
-      <p className="text-figure whitespace-nowrap" title={title}>
+      <p
+        className="text-figure whitespace-nowrap supressHydrationWarning"
+        title={title}
+      >
         {value}
       </p>
       <p className="flex items-center gap-1.5 text-sm text-ink-11">
-        {tone && <span className={`size-1.5 shrink-0 rounded-full ${toneDotClass[tone]}`} aria-hidden="true" />}
+        {tone && (
+          <span
+            className={`size-1.5 shrink-0 rounded-full ${toneDotClass[tone]}`}
+            aria-hidden="true"
+          />
+        )}
         {label}
       </p>
       {children}

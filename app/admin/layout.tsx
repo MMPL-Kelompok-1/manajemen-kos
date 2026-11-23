@@ -1,7 +1,8 @@
 import { redirect } from "next/navigation";
 import { Building2, ChartColumn, LayoutDashboard, ReceiptText, Users } from "lucide-react";
 import { getSession } from "@/lib/auth";
-import AppShell, { type NavItem } from "@/components/layout/AppShell";
+import AdminSidebar from "@/components/admin/AdminSidebar";
+import type { NavItem } from "@/components/layout/AppShell";
 
 export const instant = false;
 
@@ -21,8 +22,8 @@ export default async function AdminLayout({ children }: { children: React.ReactN
   if (session.role !== "owner") redirect("/dashboard");
 
   return (
-    <AppShell navItems={navItems} title="Admin">
+    <AdminSidebar navItems={navItems} title="Dashboard Admin">
       {children}
-    </AppShell>
+    </AdminSidebar>
   );
 }
