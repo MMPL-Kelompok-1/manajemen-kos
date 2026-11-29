@@ -1,11 +1,13 @@
 import "dotenv/config";
 import assert from "node:assert/strict";
+import { spawn } from "node:child_process";
 import fs from "node:fs";
 import path from "node:path";
 import { chromium, type Browser, type BrowserContext, type Page } from "playwright-core";
 import { prisma } from "../lib/prisma";
 
-const BASE_URL = (process.env.E2E_BASE_URL || "http://localhost:3000").replace(/\/+$/, "");
+const E2E_PORT = process.env.E2E_PORT || "3000";
+const BASE_URL = (process.env.E2E_BASE_URL || `http://localhost:${E2E_PORT}`).replace(/\/+$/, "");
 const CDP_URL = process.env.E2E_CDP_URL || "http://127.0.0.1:9222";
 const DEV_LOG_PATH = process.env.E2E_DEV_LOG || "";
 
@@ -76,23 +78,114 @@ async function connectBrowser(): Promise<{ browser: Browser; viaCdp: boolean }> 
   );
 }
 
-async function waitForDevResetUrl(email: string, timeoutMs = 10_000): Promise<string> {
-  if (!DEV_LOG_PATH) {
-    throw new Error("E2E_DEV_LOG belum diset untuk membaca tautan reset sandi dev.");
+type DevServerHandle = {
+  getLogs: () => string;
+  stop: () => Promise<void>;
+};
+
+async function startDevServer(port: string, baseUrl: string): Promise<DevServerHandle> {
+  const nextBin = path.join(process.cwd(), "node_modules", ".bin", "next");
+  let logBuffer = "";
+
+  const child = spawn(nextBin, ["dev", "--port", port], {
+    cwd: process.cwd(),
+    env: { ...process.env, NEXT_PUBLIC_APP_URL: baseUrl },
+    stdio: ["ignore", "pipe", "pipe"],
+  });
+
+  child.stdout?.on("data", (chunk: Buffer) => {
+    logBuffer += chunk.toString("utf-8");
+  });
+  child.stderr?.on("data", (chunk: Buffer) => {
+    logBuffer += chunk.toString("utf-8");
+  });
+
+  const stop = () =>
+    new Promise<void>((resolve) => {
+      if (child.exitCode !== null || child.signalCode !== null) {
+        resolve();
+        return;
+      }
+      const forceTimer = setTimeout(() => {
+        try {
+          child.kill("SIGKILL");
+        } catch {
+          // already exited
+        }
+        resolve();
+      }, 2000);
+      child.once("exit", () => {
+        clearTimeout(forceTimer);
+        resolve();
+      });
+      try {
+        child.kill("SIGTERM");
+      } catch {
+        clearTimeout(forceTimer);
+        resolve();
+      }
+    });
+
+  await new Promise<void>((resolve, reject) => {
+    const timeout = setTimeout(() => {
+      void stop().then(() =>
+        reject(new Error(`Timeout menunggu next dev siap.\nLog terakhir:\n${logBuffer.slice(-800)}`)),
+      );
+    }, 30_000);
+
+    const onExit = (code: number | null) => {
+      clearTimeout(timeout);
+      clearInterval(poll);
+      reject(
+        new Error(
+          `next dev berhenti lebih awal (code ${code}). Pastikan tidak ada npm run dev lain yang sedang berjalan.\n${logBuffer.slice(-800)}`,
+        ),
+      );
+    };
+
+    const poll = setInterval(() => {
+      if (logBuffer.includes("Ready in")) {
+        clearTimeout(timeout);
+        clearInterval(poll);
+        child.off("exit", onExit);
+        resolve();
+      }
+    }, 100);
+
+    child.once("exit", onExit);
+  });
+
+  return {
+    getLogs: () => logBuffer,
+    stop,
+  };
+}
+
+async function waitForDevResetUrl(
+  email: string,
+  getLogs?: () => string,
+  timeoutMs = 10_000,
+): Promise<string> {
+  if (!getLogs && !DEV_LOG_PATH) {
+    throw new Error("Sumber log dev server tidak tersedia untuk membaca tautan reset sandi.");
   }
   const escaped = email.replace(/[.*+?^${}()|[\]\\]/g, "\\$&");
   const pattern = new RegExp(`\\[DEV EMAIL\\] Reset sandi untuk ${escaped}: (https?:\\/\\/[^\\s]+)`, "g");
   const deadline = Date.now() + timeoutMs;
   while (Date.now() < deadline) {
-    if (fs.existsSync(DEV_LOG_PATH)) {
-      const content = fs.readFileSync(DEV_LOG_PATH, "utf-8");
+    const content = getLogs
+      ? getLogs()
+      : fs.existsSync(DEV_LOG_PATH)
+        ? fs.readFileSync(DEV_LOG_PATH, "utf-8")
+        : "";
+    if (content) {
       const matches = [...content.matchAll(pattern)];
       const last = matches[matches.length - 1];
       if (last?.[1]) return last[1].trim();
     }
     await new Promise((resolve) => setTimeout(resolve, 250));
   }
-  throw new Error(`Tautan reset sandi untuk ${email} tidak ditemukan di ${DEV_LOG_PATH}`);
+  throw new Error(`Tautan reset sandi untuk ${email} tidak ditemukan di log dev server`);
 }
 
 async function main() {
@@ -136,11 +229,21 @@ async function main() {
   const uploadsDir = path.join(process.cwd(), "public", "uploads");
   const uploadsBefore = new Set(listFilesRecursive(uploadsDir));
 
-  const { browser, viaCdp } = await connectBrowser();
+  let devServer: DevServerHandle | null = null;
+  let browser: Browser | null = null;
+  let viaCdp = false;
   const contexts: BrowserContext[] = [];
   const pageErrors: string[] = [];
   const server5xx: string[] = [];
   const results: StepResult[] = [];
+
+  try {
+    if (!DEV_LOG_PATH) {
+      devServer = await startDevServer(E2E_PORT, BASE_URL);
+    }
+    const connected = await connectBrowser();
+    browser = connected.browser;
+    viaCdp = connected.viaCdp;
 
   function attachMonitoring(page: Page) {
     page.on("dialog", (dialog) => {
@@ -157,6 +260,7 @@ async function main() {
   }
 
   async function createIsolatedPage() {
+    assert.ok(browser);
     const context = await browser.newContext({ viewport: { width: 1440, height: 900 } });
     contexts.push(context);
     const page = await context.newPage();
@@ -186,7 +290,6 @@ async function main() {
     }
   }
 
-  try {
     const { context: ctx1, page: page1 } = await createIsolatedPage();
     const { page: page2 } = await createIsolatedPage();
 
@@ -384,7 +487,7 @@ async function main() {
       ]);
       await page1.getByText(/tautan reset kata sandi telah dikirim/i).waitFor();
 
-      const resetUrl = await waitForDevResetUrl(tenant1Email);
+      const resetUrl = await waitForDevResetUrl(tenant1Email, devServer?.getLogs);
       await page1.goto(resetUrl, { waitUntil: "networkidle" });
       await page1.getByLabel("Kata sandi baru", { exact: true }).fill(passwordReset);
       await page1.getByLabel("Konfirmasi kata sandi baru").fill(passwordReset);
@@ -499,10 +602,7 @@ async function main() {
 
     // 17. Perpanjangan Lebih Awal (End Date Berlanjut)
     await runStep("17. Perpanjangan Sewa Lebih Awal (End Date Berlanjut)", async () => {
-      const ctxTenant1 = await browser.newContext({ viewport: { width: 1440, height: 900 } });
-      contexts.push(ctxTenant1);
-      const pTenant1 = await ctxTenant1.newPage();
-      attachMonitoring(pTenant1);
+      const { context: ctxTenant1, page: pTenant1 } = await createIsolatedPage();
 
       await signIn(pTenant1, tenant1Email, passwordReset);
       await pTenant1.waitForURL(/\/dashboard/, { timeout: 15_000 });
@@ -607,8 +707,11 @@ async function main() {
     for (const ctx of contexts) {
       await ctx.close().catch(() => {});
     }
-    if (!viaCdp) {
+    if (browser && !viaCdp) {
       await browser.close().catch(() => {});
+    }
+    if (devServer) {
+      await devServer.stop();
     }
 
     // Cleanup data uji di database

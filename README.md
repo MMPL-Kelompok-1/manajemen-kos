@@ -20,6 +20,7 @@ Mode produksi: `npm run build && npm start`. Di produksi `SESSION_SECRET` dan ke
 npm run typecheck   # pemeriksaan TypeScript (tsc --noEmit)
 npm run lint        # ESLint
 npm test            # unit test logika bisnis, sesi, validasi, rate-limit, format
+npm run test:e2e    # tes E2E browser otomatis (menjalankan next dev & membersihkan data uji)
 ```
 
 ## Peran dan halaman
