@@ -237,14 +237,6 @@ async function main() {
   const server5xx: string[] = [];
   const results: StepResult[] = [];
 
-  try {
-    if (!DEV_LOG_PATH) {
-      devServer = await startDevServer(E2E_PORT, BASE_URL);
-    }
-    const connected = await connectBrowser();
-    browser = connected.browser;
-    viaCdp = connected.viaCdp;
-
   function attachMonitoring(page: Page) {
     page.on("dialog", (dialog) => {
       void dialog.accept();
@@ -289,6 +281,14 @@ async function main() {
       throw err;
     }
   }
+
+  try {
+    if (!DEV_LOG_PATH) {
+      devServer = await startDevServer(E2E_PORT, BASE_URL);
+    }
+    const connected = await connectBrowser();
+    browser = connected.browser;
+    viaCdp = connected.viaCdp;
 
     const { context: ctx1, page: page1 } = await createIsolatedPage();
     const { page: page2 } = await createIsolatedPage();
