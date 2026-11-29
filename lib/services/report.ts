@@ -7,6 +7,7 @@ import {
 } from "@/lib/format";
 import { roomDisplayName } from "@/lib/mappers";
 import { prisma } from "@/lib/prisma";
+import { MANUAL_TRANSFER } from "@/lib/status";
 import type {
   FinancialExportRow,
   FinancialReport,
@@ -36,8 +37,9 @@ export async function getAvailableReportYears(): Promise<number[]> {
 }
 
 export async function getFinancialReport(year: number): Promise<FinancialReport> {
+  const now = new Date();
   const { start, end } = yearBounds(year);
-  const currentMonth = currentJakartaMonthKey();
+  const currentMonth = currentJakartaMonthKey(now);
   const currentYear = Number(currentMonth.slice(0, 4));
   const currentMonthNumber = Number(currentMonth.slice(5, 7));
   const thisMonth = jakartaMonthBounds(currentMonth);
@@ -62,6 +64,7 @@ export async function getFinancialReport(year: number): Promise<FinancialReport>
       where: {
         status: PaymentStatusEnum.unpaid,
         order: { status: OrderStatusEnum.pending },
+        OR: [{ method: MANUAL_TRANSFER }, { expired_at: { gt: now } }],
       },
       _sum: { amount: true },
       _count: true,

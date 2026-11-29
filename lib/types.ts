@@ -24,6 +24,7 @@ export type Payment = {
   kosId: string;
   amount: number;
   status: PaymentStatus;
+  proofUrl: string | null;
   createdAt: string;
   updatedAt: string;
   paidAt: string | null;
@@ -96,6 +97,7 @@ export type AdminOrderRow = {
     id: string;
     amount: number;
     status: PaymentStatus;
+    proofUrl: string | null;
     expiredAt: string;
   }[];
 };
@@ -152,6 +154,7 @@ export type TransactionRow = {
   amount: number;
   status: PaymentStatus;
   method: string | null;
+  proofUrl: string | null;
   createdAt: string;
   paidAt: string | null;
   expiredAt: string;
@@ -239,8 +242,16 @@ export type RoomManagementData = {
     number: string;
     type: string;
     floor: string;
+    area: string;
+    gender: string;
+    roomSize: string;
+    bathroom: string;
+    description: string;
+    facilities: string[];
+    photos: string[];
     price: number;
     status: RoomUnitStatus;
+    rawStatus: RoomStatusEnum;
     tenantName?: string;
     dueDate?: string;
     notes?: string;

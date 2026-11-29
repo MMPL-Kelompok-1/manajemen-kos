@@ -36,7 +36,7 @@ async function main() {
   console.log("Menjalankan seeder...");
   const ownerPassword = process.env.OWNER_PASSWORD;
   if (!ownerPassword) throw new Error("OWNER_PASSWORD harus diatur sebelum menjalankan seeder.");
-  const ownerEmail = process.env.OWNER_EMAIL || "owner@atmint.com";
+  const ownerEmail = (process.env.OWNER_EMAIL || "owner@atmint.com").trim().toLowerCase();
   const ownerName = process.env.OWNER_NAME || "Juragan Kos";
   const ownerPhone = process.env.OWNER_PHONE || "081234567890";
   const password = await hashPassword(ownerPassword);
@@ -52,6 +52,7 @@ async function main() {
   const kosData = readKosData();
   for (const [index, item] of kosData.entries()) {
     const roomNumber = `A-${String(index + 1).padStart(2, "0")}`;
+    const status = (item.roomsLeft ?? 1) > 0 ? RoomStatusEnum.available : RoomStatusEnum.occupied;
     const data = {
       name: item.name,
       area: item.area || "Dekat Kampus",
@@ -62,12 +63,11 @@ async function main() {
       description: item.description || "",
       facilities: item.facilities || [],
       photos: item.photos || [],
-      status: (item.roomsLeft ?? 1) > 0 ? RoomStatusEnum.available : RoomStatusEnum.occupied,
     };
     await prisma.room.upsert({
       where: { room_number: roomNumber },
       update: data,
-      create: { room_number: roomNumber, ...data },
+      create: { room_number: roomNumber, status, ...data },
     });
     console.log(`Kamar ${roomNumber} terdaftar: ${item.name}`);
   }

@@ -21,6 +21,7 @@ enum OrderStatusEnum {
   pending
   confirmed
   cancelled
+  completed
 }
 
 enum PaymentStatusEnum {
@@ -42,15 +43,16 @@ enum ReminderStatusEnum {
 }
 
 model User {
-  id        String     @id @default(cuid())
-  name      String
-  email     String     @unique
-  password  String
-  phone     String
-  role      RoleEnum
-  orders    Order[]    @relation("OrderClient")
-  reviews   Review[]   @relation("ReviewClient")
-  reminders Reminder[] @relation("ReminderClient")
+  id                  String               @id @default(cuid())
+  name                String
+  email               String               @unique
+  password            String
+  phone               String
+  role                RoleEnum
+  orders              Order[]              @relation("OrderClient")
+  reviews             Review[]             @relation("ReviewClient")
+  reminders           Reminder[]           @relation("ReminderClient")
+  passwordResetTokens PasswordResetToken[]
 
   @@index([role])
 }
@@ -100,6 +102,7 @@ model Payment {
   status                 PaymentStatusEnum @default(unpaid)
   url                    String?
   snap_token             String?
+  proof_url              String?
   order_id               String
   amount                 Decimal           @db.Decimal(10, 2)
   raw_response           Json?
@@ -152,4 +155,17 @@ model WebhookLog {
 
   @@index([order_id])
   @@index([event_type, created_at])
+}
+
+model PasswordResetToken {
+  id         String    @id @default(cuid())
+  user_id    String
+  token_hash String    @unique
+  expires_at DateTime
+  used_at    DateTime?
+  created_at DateTime  @default(now())
+  user       User      @relation(fields: [user_id], references: [id], onDelete: Cascade)
+
+  @@index([user_id])
+  @@index([expires_at])
 }
