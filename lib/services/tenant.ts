@@ -1,4 +1,5 @@
-import { OrderStatusEnum, RoleEnum } from "@prisma/client";
+import { OrderStatusEnum, RoleEnum, RoomStatusEnum } from "@prisma/client";
+import { ApiError } from "@/lib/errors";
 import { roomDisplayName, toPayment } from "@/lib/mappers";
 import { prisma } from "@/lib/prisma";
 import { deriveTenantStatus } from "@/lib/status";
@@ -17,6 +18,7 @@ const paymentSelect = {
   amount: true,
   status: true,
   method: true,
+  proof_url: true,
   paid_at: true,
   expired_at: true,
 } as const;
@@ -55,6 +57,7 @@ export async function getTenantManagementData(): Promise<TenantManagementData> {
     const activeOrder =
       latestOrder &&
       latestOrder.status !== OrderStatusEnum.cancelled &&
+      latestOrder.status !== OrderStatusEnum.completed &&
       paymentStatus !== "kedaluwarsa"
         ? latestOrder
         : confirmedOrder;
@@ -114,6 +117,7 @@ export async function getTenantDetail(tenantId: string): Promise<TenantDetail | 
   const activeOrder =
     latestOrder &&
     latestOrder.status !== OrderStatusEnum.cancelled &&
+    latestOrder.status !== OrderStatusEnum.completed &&
     summary.paymentStatus !== "kedaluwarsa"
       ? latestOrder
       : confirmedOrder;
@@ -148,4 +152,66 @@ export async function getTenantDetail(tenantId: string): Promise<TenantDetail | 
     paymentStatus: summary.paymentStatus,
     orders,
   };
+}
+
+export async function checkoutTenant(
+  registrationId: string,
+  ownerId: string,
+): Promise<{ ok: true; roomNumbers: string[] }> {
+  return prisma.$transaction(
+    async (tx) => {
+      const owner = await tx.user.findFirst({ where: { id: ownerId, role: RoleEnum.owner } });
+      if (!owner) throw new ApiError("Unauthorized", 403);
+
+      const confirmedOrders = await tx.order.findMany({
+        where: { client_id: registrationId, status: OrderStatusEnum.confirmed },
+        orderBy: { created_at: "desc" },
+        include: { room: { select: { id: true, room_number: true } } },
+      });
+      if (confirmedOrders.length === 0) {
+        throw new ApiError("Penghuni tidak sedang menempati kamar aktif", 409);
+      }
+
+      const now = new Date();
+      await tx.order.updateMany({
+        where: { client_id: registrationId, status: OrderStatusEnum.pending },
+        data: { status: OrderStatusEnum.cancelled },
+      });
+
+      await tx.order.updateMany({
+        where: { client_id: registrationId, status: OrderStatusEnum.confirmed },
+        data: { status: OrderStatusEnum.completed },
+      });
+
+      const latestConfirmed = confirmedOrders[0];
+      if (latestConfirmed && latestConfirmed.end_date > now) {
+        await tx.order.update({
+          where: { id: latestConfirmed.id },
+          data: { end_date: now },
+        });
+      }
+
+      const uniqueRoomIds = [...new Set(confirmedOrders.map((order) => order.room_id))];
+      for (const roomId of uniqueRoomIds) {
+        const otherOccupant = await tx.order.findFirst({
+          where: {
+            room_id: roomId,
+            status: OrderStatusEnum.confirmed,
+            client_id: { not: registrationId },
+          },
+          select: { id: true },
+        });
+        if (!otherOccupant) {
+          await tx.room.update({
+            where: { id: roomId },
+            data: { status: RoomStatusEnum.available },
+          });
+        }
+      }
+
+      const roomNumbers = [...new Set(confirmedOrders.map((order) => order.room.room_number))];
+      return { ok: true, roomNumbers };
+    },
+    { isolationLevel: "Serializable" },
+  );
 }

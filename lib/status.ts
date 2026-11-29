@@ -20,7 +20,9 @@ export function derivePaymentStatus(
   now: Date = new Date(),
 ): PaymentStatus {
   if (payment.status === PaymentStatusEnum.paid) {
-    return order.status === OrderStatusEnum.confirmed ? "lunas" : "menunggu_konfirmasi";
+    return order.status === OrderStatusEnum.confirmed || order.status === OrderStatusEnum.completed
+      ? "lunas"
+      : "menunggu_konfirmasi";
   }
   if (order.status === OrderStatusEnum.cancelled) {
     return "dibatalkan";
@@ -75,7 +77,7 @@ export function deriveTenantStatus<P extends PaymentLike>(
   const lastPaidAt = lastPaid?.toISOString() ?? null;
   const dueAt = latestConfirmedEndDate
     ? latestConfirmedEndDate.toISOString()
-    : lastPaidAt
+    : hasConfirmed && lastPaidAt
       ? addOneMonth(lastPaidAt)
       : null;
 
@@ -84,6 +86,7 @@ export function deriveTenantStatus<P extends PaymentLike>(
     !latestOrder ||
     !latestPayment ||
     latestOrder.status === OrderStatusEnum.cancelled ||
+    latestOrder.status === OrderStatusEnum.completed ||
     paymentStatus === "kedaluwarsa"
   ) {
     status = hasConfirmed

@@ -23,7 +23,7 @@ export const toneDotClass: Record<Tone, string> = {
 
 export type StatusInfo = { label: string; tone: Tone };
 
-export type OrderStatus = "pending" | "confirmed" | "cancelled";
+export type OrderStatus = "pending" | "confirmed" | "cancelled" | "completed";
 export type RoomStatus = RoomManagementData["units"][number]["status"];
 
 export const kosStatus: Record<KosStatus, StatusInfo> = {
@@ -46,6 +46,7 @@ export const orderStatus: Record<OrderStatus, StatusInfo> = {
   pending: { label: "Menunggu pembayaran", tone: "neutral" },
   confirmed: { label: "Terkonfirmasi", tone: "green" },
   cancelled: { label: "Dibatalkan", tone: "red" },
+  completed: { label: "Selesai sewa", tone: "neutral" },
 };
 
 // "Terisi" bukan peringatan: biru (informasi), bukan kuning.

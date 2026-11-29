@@ -26,7 +26,9 @@ export function toAccount(
   };
 }
 
-type PaymentInput = Pick<PrismaPayment, "id" | "amount" | "status" | "method" | "paid_at" | "expired_at">;
+type PaymentInput = Pick<PrismaPayment, "id" | "amount" | "status" | "method" | "paid_at" | "expired_at"> & {
+  proof_url?: string | null;
+};
 type OrderInput = Pick<PrismaOrder, "id" | "client_id" | "room_id" | "created_at" | "status">;
 
 export function toPayment(
@@ -40,6 +42,7 @@ export function toPayment(
     kosId: order.room_id,
     amount: payment.amount.toNumber(),
     status: derivePaymentStatus(payment, order, now),
+    proofUrl: payment.proof_url ?? null,
     createdAt: order.created_at.toISOString(),
     updatedAt: (payment.paid_at ?? payment.expired_at).toISOString(),
     paidAt: payment.paid_at?.toISOString() ?? null,

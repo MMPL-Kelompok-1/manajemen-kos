@@ -1,6 +1,12 @@
 // Barrel lapisan data. Implementasi ada di lib/services/*; file ini menjaga import lama tetap jalan.
 export { ApiError } from "@/lib/errors";
-export { authenticateAccount, registerAccount } from "@/lib/services/auth";
+export {
+  authenticateAccount,
+  changePassword,
+  registerAccount,
+  requestPasswordReset,
+  resetPasswordWithToken,
+} from "@/lib/services/auth";
 export {
   cancelPayment,
   confirmPayment,
@@ -10,13 +16,15 @@ export {
 } from "@/lib/services/payment";
 export {
   createRoom,
+  deleteRoom,
   getKos,
   getKosList,
   getRoomManagementData,
   setRoomNumber,
+  updateRoom,
 } from "@/lib/services/room";
 export { getAdminOverview, getUserDashboard } from "@/lib/services/dashboard";
-export { getTenantDetail, getTenantManagementData } from "@/lib/services/tenant";
+export { checkoutTenant, getTenantDetail, getTenantManagementData } from "@/lib/services/tenant";
 export { getTransactionManagementData } from "@/lib/services/transaction";
 export {
   getAvailableReportYears,

@@ -22,6 +22,7 @@ export async function getTransactionManagementData(): Promise<TransactionManagem
         amount: true,
         status: true,
         method: true,
+        proof_url: true,
         paid_at: true,
         expired_at: true,
         order: {
@@ -76,6 +77,7 @@ export async function getTransactionManagementData(): Promise<TransactionManagem
       amount: payment.amount.toNumber(),
       status: derived.status,
       method: payment.method,
+      proofUrl: derived.proofUrl,
       createdAt: payment.order.created_at.toISOString(),
       paidAt: payment.paid_at?.toISOString() ?? null,
       expiredAt: payment.expired_at.toISOString(),

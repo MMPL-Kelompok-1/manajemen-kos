@@ -1,9 +1,9 @@
 "use client";
 
-import { useState } from "react";
+import { useEffect, useState } from "react";
 import Link from "next/link";
 import { useRouter } from "next/navigation";
-import { AlertTriangle, Check, Clock, CreditCard } from "lucide-react";
+import { AlertTriangle, Check, Clock, CreditCard, ExternalLink, Upload, X } from "lucide-react";
 import StatusBadge from "@/components/StatusBadge";
 import CopyButton from "@/components/ui/CopyButton";
 import EmptyState from "@/components/ui/EmptyState";
@@ -11,7 +11,7 @@ import Notice from "@/components/ui/Notice";
 import { DefinitionList } from "@/components/ui/DefinitionList";
 import type { Tone } from "@/components/ui/status";
 import { formatDate, formatRupiah } from "@/lib/format";
-import { errorMessage, postJson } from "@/lib/client/http";
+import { errorMessage, postFormData, postJson } from "@/lib/client/http";
 import type { UserDashboardData } from "@/lib/data";
 
 const langkah = ["Tagihan dibuat", "Pembayaran dikirim", "Dikonfirmasi pemilik"];
@@ -46,6 +46,33 @@ export default function PembayaranUser({ data }: { data: UserDashboardData }) {
   const { kos, payment, status, lastPaidAt, dueAt, bank } = data;
   const [busy, setBusy] = useState<Action | null>(null);
   const [error, setError] = useState("");
+  const [proofFile, setProofFile] = useState<File | null>(null);
+  const [previewUrl, setPreviewUrl] = useState<string | null>(null);
+
+  useEffect(() => {
+    return () => {
+      if (previewUrl) URL.revokeObjectURL(previewUrl);
+    };
+  }, [previewUrl]);
+
+  function selectProofFile(file: File | null) {
+    setProofFile(file);
+    setPreviewUrl(file ? URL.createObjectURL(file) : null);
+  }
+
+  async function submitPaid() {
+    if (!payment) return;
+    await run("paid", async () => {
+      if (proofFile) {
+        const formData = new FormData();
+        formData.append("file", proofFile);
+        await postFormData(`/api/payments/${payment.id}/paid`, formData);
+        selectProofFile(null);
+      } else {
+        await postJson(`/api/payments/${payment.id}/paid`);
+      }
+    });
+  }
 
   async function run(kind: Action, action: () => Promise<unknown>) {
     setBusy(kind);
@@ -149,14 +176,27 @@ export default function PembayaranUser({ data }: { data: UserDashboardData }) {
           })}
         </ol>
 
-        <div className="hairline-t mt-5 flex items-center justify-between gap-3 pt-4">
+        <div className="hairline-t mt-5 flex flex-wrap items-center justify-between gap-3 pt-4">
           <div className="min-w-0">
             <p className="text-meta">Kode pembayaran</p>
             <p className="truncate font-mono text-xs text-ink-11" title={payment.id}>
               {payment.id}
             </p>
           </div>
-          <CopyButton value={payment.id} label="kode pembayaran" />
+          <div className="flex items-center gap-2">
+            {payment.proofUrl && (
+              <a
+                href={payment.proofUrl}
+                target="_blank"
+                rel="noopener noreferrer"
+                className="btn btn-secondary btn-sm"
+              >
+                <ExternalLink size={14} aria-hidden="true" />
+                Lihat bukti transfer
+              </a>
+            )}
+            <CopyButton value={payment.id} label="kode pembayaran" />
+          </div>
         </div>
       </section>
 
@@ -188,11 +228,56 @@ export default function PembayaranUser({ data }: { data: UserDashboardData }) {
             </div>
           </div>
 
+          <div className="hairline-t mt-4 pt-4">
+            <label htmlFor="bukti-transfer" className="field-label">
+              Bukti transfer <span className="text-meta">(opsional, JPG/PNG/WebP maks. 5 MB)</span>
+            </label>
+            <div className="mt-1.5 flex flex-wrap items-center gap-3">
+              <label
+                htmlFor="bukti-transfer"
+                className="btn btn-secondary btn-sm cursor-pointer"
+              >
+                <Upload size={14} aria-hidden="true" />
+                {proofFile ? "Ganti gambar" : "Unggah bukti transfer"}
+              </label>
+              <input
+                id="bukti-transfer"
+                type="file"
+                accept="image/jpeg,image/png,image/webp"
+                disabled={busy !== null}
+                onChange={(e) => {
+                  const file = e.target.files?.[0] ?? null;
+                  selectProofFile(file);
+                }}
+                className="sr-only"
+              />
+              {proofFile && (
+                <div className="flex items-center gap-2 text-xs text-ink-11">
+                  <span className="max-w-[200px] truncate">{proofFile.name}</span>
+                  <button
+                    type="button"
+                    onClick={() => selectProofFile(null)}
+                    aria-label="Hapus bukti transfer"
+                    className="btn btn-ghost btn-icon btn-sm"
+                  >
+                    <X size={14} aria-hidden="true" />
+                  </button>
+                </div>
+              )}
+            </div>
+            {previewUrl && (
+              <div className="mt-3 max-w-[240px] overflow-hidden rounded-control border border-line bg-well">
+                {/* eslint-disable-next-line @next/next/no-img-element */}
+                <img src={previewUrl} alt="Pratinjau bukti transfer" className="h-auto w-full object-contain" />
+              </div>
+            )}
+          </div>
+
           <div className="mt-4 flex flex-col gap-2 sm:flex-row">
             <button
               type="button"
               disabled={busy !== null}
-              onClick={() => run("paid", () => postJson(`/api/payments/${payment.id}/paid`))}
+              onClick={submitPaid}
               className="btn btn-primary flex-1"
             >
               {busy === "paid" ? "Memproses…" : "Saya sudah membayar"}

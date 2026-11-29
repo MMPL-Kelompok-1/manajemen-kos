@@ -56,3 +56,4 @@ export function clientIp(request: Request): string {
 
 export const LOGIN_LIMIT: Window = { limit: 5, windowMs: 15 * 60 * 1000 };
 export const REGISTER_LIMIT: Window = { limit: 10, windowMs: 60 * 60 * 1000 };
+export const PASSWORD_RESET_LIMIT: Window = { limit: 5, windowMs: 60 * 60 * 1000 };

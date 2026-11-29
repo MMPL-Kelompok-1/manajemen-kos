@@ -41,6 +41,9 @@ yarn-error.log*
 *.tsbuildinfo
 next-env.d.ts
 
+# local uploaded files (dev only)
+/public/uploads/
+
 # AI / agent tools (jangan di-push)
 AGENTS.md
 CLAUDE.md

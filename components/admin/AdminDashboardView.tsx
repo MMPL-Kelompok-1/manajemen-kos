@@ -118,6 +118,16 @@ export default function AdminDashboardView({ overview }: { overview?: AdminOverv
                           </div>
                           <div className="flex flex-wrap items-center gap-2">
                             <StatusBadge kind="payment" status={payment.status} />
+                            {payment.proofUrl && (
+                              <a
+                                href={payment.proofUrl}
+                                target="_blank"
+                                rel="noopener noreferrer"
+                                className="btn btn-ghost btn-sm"
+                              >
+                                Lihat bukti
+                              </a>
+                            )}
                             <CopyButton value={payment.id} label="kode pembayaran" />
                             {order.status === "pending" && payment.status === "menunggu_konfirmasi" && (
                               <>

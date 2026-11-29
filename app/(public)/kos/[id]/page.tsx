@@ -1,4 +1,5 @@
 import { Suspense } from "react";
+import type { Metadata } from "next";
 import Link from "next/link";
 import { notFound } from "next/navigation";
 import { connection } from "next/server";
@@ -6,6 +7,30 @@ import { MapPin } from "lucide-react";
 import ProductGallery from "@/components/ProductGallery";
 import { formatRupiah } from "@/lib/format";
 import { getKos } from "@/lib/data";
+
+export async function generateMetadata({
+  params,
+}: {
+  params: Promise<{ id: string }>;
+}): Promise<Metadata> {
+  await connection();
+  const { id } = await params;
+  const kos = await getKos(decodeURIComponent(id));
+  if (!kos) {
+    return { title: "Kamar tidak ditemukan" };
+  }
+  const description = `${formatRupiah(kos.price)} / bulan · ${kos.gender} · ${kos.roomSize} · ${kos.area}`;
+  const image = kos.photos[0] || "/images/hero.jpg";
+  return {
+    title: kos.name,
+    description,
+    openGraph: {
+      title: kos.name,
+      description,
+      images: [image],
+    },
+  };
+}
 
 export default function DetailKosPage({ params }: { params: Promise<{ id: string }> }) {
   return (

@@ -2,7 +2,12 @@ import { Suspense } from "react";
 import Link from "next/link";
 import { notFound, redirect } from "next/navigation";
 import { ArrowLeft, ClipboardList } from "lucide-react";
-import { ConfirmPaymentButton, RejectPaymentButton, RoomEditor } from "@/components/admin/TenantActions";
+import {
+  CheckoutTenantButton,
+  ConfirmPaymentButton,
+  RejectPaymentButton,
+  RoomEditor,
+} from "@/components/admin/TenantActions";
 import StatusBadge from "@/components/StatusBadge";
 import EmptyState from "@/components/ui/EmptyState";
 import Section from "@/components/ui/Section";
@@ -96,6 +101,9 @@ async function TenantDetailContent({ params }: { params: Promise<{ id: string }>
                 />
               </>
             )}
+            {(tenant.status === "lunas" || tenant.status === "terlambat") && tenant.roomNumber && (
+              <CheckoutTenantButton registrationId={tenant.id} fullWidth />
+            )}
           </div>
         </section>
       </div>
@@ -150,7 +158,19 @@ async function TenantDetailContent({ params }: { params: Promise<{ id: string }>
                                 : `Batas bayar ${formatDate(payment.expiredAt)}`}
                             </p>
                           </div>
-                          <StatusBadge kind="payment" status={payment.status} />
+                          <div className="flex items-center gap-2">
+                            {payment.proofUrl && (
+                              <a
+                                href={payment.proofUrl}
+                                target="_blank"
+                                rel="noopener noreferrer"
+                                className="btn btn-ghost btn-sm"
+                              >
+                                Lihat bukti
+                              </a>
+                            )}
+                            <StatusBadge kind="payment" status={payment.status} />
+                          </div>
                         </li>
                       ))}
                     </ul>

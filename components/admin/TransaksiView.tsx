@@ -220,6 +220,16 @@ export default function TransaksiView({ data }: { data: TransactionManagementDat
                       <td className="whitespace-nowrap">{formatDate(row.expiredAt)}</td>
                       <td>
                         <div className="flex items-center gap-2">
+                          {row.proofUrl && (
+                            <a
+                              href={row.proofUrl}
+                              target="_blank"
+                              rel="noopener noreferrer"
+                              className="btn btn-ghost btn-sm"
+                            >
+                              Lihat bukti
+                            </a>
+                          )}
                           <CopyButton value={row.id} label="kode pembayaran" />
                           {row.canConfirm && (
                             <>
@@ -260,6 +270,16 @@ export default function TransaksiView({ data }: { data: TransactionManagementDat
                   />
 
                   <div className="flex flex-wrap items-center gap-2">
+                    {row.proofUrl && (
+                      <a
+                        href={row.proofUrl}
+                        target="_blank"
+                        rel="noopener noreferrer"
+                        className="btn btn-secondary btn-sm"
+                      >
+                        Lihat bukti
+                      </a>
+                    )}
                     <CopyButton value={row.id} label="kode pembayaran" />
                     {row.canConfirm && (
                       <>

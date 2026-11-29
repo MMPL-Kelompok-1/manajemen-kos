@@ -21,6 +21,7 @@ const paymentSelect = {
   amount: true,
   status: true,
   method: true,
+  proof_url: true,
   paid_at: true,
   expired_at: true,
 } as const;
@@ -45,6 +46,7 @@ export async function getUserDashboard(registrationId: string): Promise<UserDash
   const activeOrder =
     latestOrder &&
     latestOrder.status !== OrderStatusEnum.cancelled &&
+    latestOrder.status !== OrderStatusEnum.completed &&
     summary.paymentStatus !== "kedaluwarsa"
       ? latestOrder
       : confirmedOrder;
@@ -147,6 +149,7 @@ export async function getAdminOverview(ownerId: string): Promise<AdminOverview> 
     const activeOrder =
       latestOrder &&
       latestOrder.status !== OrderStatusEnum.cancelled &&
+      latestOrder.status !== OrderStatusEnum.completed &&
       paymentStatus !== "kedaluwarsa"
         ? latestOrder
         : confirmedOrder;
@@ -183,6 +186,7 @@ export async function getAdminOverview(ownerId: string): Promise<AdminOverview> 
       id: payment.id,
       amount: payment.amount.toNumber(),
       status: toPayment(payment, order, now).status,
+      proofUrl: payment.proof_url ?? null,
       expiredAt: payment.expired_at.toISOString(),
     })),
   }));

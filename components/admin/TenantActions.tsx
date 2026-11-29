@@ -169,3 +169,48 @@ export function RoomEditor({
     </form>
   );
 }
+
+// Akhiri masa sewa aktif penghuni dan kembalikan status kamar menjadi tersedia.
+export function CheckoutTenantButton({
+  registrationId,
+  fullWidth = false,
+}: {
+  registrationId: string;
+  fullWidth?: boolean;
+}) {
+  const router = useRouter();
+  const [loading, setLoading] = useState(false);
+  const [error, setError] = useState("");
+
+  async function checkout() {
+    if (!window.confirm("Akhiri masa sewa penghuni ini dan kosongkan kamarnya?")) return;
+    setLoading(true);
+    setError("");
+    try {
+      await postJson(`/api/admin/registrations/${registrationId}/checkout`);
+      router.refresh();
+    } catch (err) {
+      setError(errorMessage(err, "Gagal melakukan check-out penghuni."));
+    } finally {
+      setLoading(false);
+    }
+  }
+
+  return (
+    <div className={fullWidth ? "w-full" : ""}>
+      <button
+        type="button"
+        onClick={checkout}
+        disabled={loading}
+        className={`btn btn-secondary text-red-11 ${fullWidth ? "w-full" : "btn-sm"}`}
+      >
+        {loading ? "Memproses…" : "Check-out / Kosongkan kamar"}
+      </button>
+      {error && (
+        <p role="alert" className="field-error">
+          {error}
+        </p>
+      )}
+    </div>
+  );
+}

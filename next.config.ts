@@ -1,5 +1,36 @@
 import type { NextConfig } from "next";
 
+const remotePatterns: NonNullable<NextConfig["images"]>["remotePatterns"] = [
+  {
+    protocol: "https",
+    hostname: "lh3.googleusercontent.com",
+    port: "",
+    pathname: "/**",
+  },
+  {
+    protocol: "https",
+    hostname: "images.unsplash.com",
+    port: "",
+    pathname: "/**",
+  },
+];
+
+if (process.env.STORAGE_PUBLIC_URL) {
+  try {
+    const parsed = new URL(process.env.STORAGE_PUBLIC_URL);
+    if (parsed.protocol === "https:") {
+      remotePatterns.push({
+        protocol: "https",
+        hostname: parsed.hostname,
+        port: parsed.port,
+        pathname: "/**",
+      });
+    }
+  } catch {
+    // Abaikan STORAGE_PUBLIC_URL yang tidak valid.
+  }
+}
+
 const nextConfig: NextConfig = {
   devIndicators: false,
   async redirects() {
@@ -37,20 +68,7 @@ const nextConfig: NextConfig = {
     },
   },
   images: {
-    remotePatterns: [
-      {
-        protocol: "https",
-        hostname: "lh3.googleusercontent.com",
-        port: "",
-        pathname: "/**",
-      },
-      {
-        protocol: "https",
-        hostname: "images.unsplash.com",
-        port: "",
-        pathname: "/**",
-      },
-    ],
+    remotePatterns,
   },
 };
 

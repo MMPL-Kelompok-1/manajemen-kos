@@ -91,7 +91,19 @@ function OrderCard({ order }: { order: Orders[number] }) {
                   {p.paidAt ? `Dibayar ${formatDate(p.paidAt)}` : `Dibuat ${formatDate(p.createdAt)}`}
                 </p>
               </div>
-              <StatusBadge kind="payment" status={p.status} />
+              <div className="flex items-center gap-2">
+                {p.proofUrl && (
+                  <a
+                    href={p.proofUrl}
+                    target="_blank"
+                    rel="noopener noreferrer"
+                    className="btn btn-ghost btn-sm"
+                  >
+                    Lihat bukti
+                  </a>
+                )}
+                <StatusBadge kind="payment" status={p.status} />
+              </div>
             </li>
           ))}
         </ul>

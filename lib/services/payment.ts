@@ -3,6 +3,7 @@ import { ApiError } from "@/lib/errors";
 import { roomDisplayName, toPayment } from "@/lib/mappers";
 import { prisma } from "@/lib/prisma";
 import { MANUAL_TRANSFER } from "@/lib/status";
+import { isSafeImageUrl } from "@/lib/storage";
 import type { Payment } from "@/lib/types";
 
 const PAYMENT_WINDOW_MS = 24 * 60 * 60 * 1000;
@@ -110,8 +111,21 @@ export async function createPayment(registrationId: string, kosId: string) {
 
 // Penghuni menandai tagihannya sudah ditransfer. Update dilakukan dengan satu
 // updateMany bersyarat agar tidak ada celah antara pengecekan dan penulisan.
-export async function markPaymentPaid(paymentId: string, registrationId: string): Promise<Payment> {
+export async function markPaymentPaid(
+  paymentId: string,
+  registrationId: string,
+  proofUrl?: string | null,
+): Promise<Payment> {
   const now = new Date();
+  let safeProofUrl: string | undefined;
+  if (proofUrl) {
+    const trimmed = proofUrl.trim();
+    if (!isSafeImageUrl(trimmed)) {
+      throw new ApiError("URL bukti transfer tidak valid", 400);
+    }
+    safeProofUrl = trimmed;
+  }
+
   const { count } = await prisma.payment.updateMany({
     where: {
       id: paymentId,
@@ -119,7 +133,10 @@ export async function markPaymentPaid(paymentId: string, registrationId: string)
       expired_at: { gt: now },
       order: { client_id: registrationId, status: OrderStatusEnum.pending },
     },
-    data: { method: MANUAL_TRANSFER },
+    data: {
+      method: MANUAL_TRANSFER,
+      ...(safeProofUrl ? { proof_url: safeProofUrl } : {}),
+    },
   });
 
   const payment = await prisma.payment.findUnique({
