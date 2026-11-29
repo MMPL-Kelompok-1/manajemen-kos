@@ -14,6 +14,14 @@ npm run dev                   # http://localhost:3000
 
 Mode produksi: `npm run build && npm start`. Di produksi `SESSION_SECRET` dan ketiga variabel `BANK_*` wajib diisi; tanpa itu login dan halaman pembayaran akan gagal dengan pesan yang jelas.
 
+## Pengujian & Kualitas Kode
+
+```bash
+npm run typecheck   # pemeriksaan TypeScript (tsc --noEmit)
+npm run lint        # ESLint
+npm test            # unit test logika bisnis, sesi, validasi, rate-limit, format
+```
+
 ## Peran dan halaman
 
 | Halaman | Untuk | Isi |
@@ -59,6 +67,7 @@ PATCH  /api/admin/rooms/:id               { roomNumber, name, area, price, statu
 DELETE /api/admin/rooms/:id                                                  pemilik, bila belum ada riwayat pesanan
 POST   /api/admin/uploads/room-photo      multipart: file                    pemilik, unggah foto kamar
 GET    /api/admin/laporan/export?tahun=YYYY                                  pemilik, CSV
+GET    /api/health                                                           status aplikasi & koneksi DB
 ```
 
 ## Struktur
@@ -94,3 +103,19 @@ Desain memakai token di `app/globals.css` (skala `ink-1..12`, permukaan, bayanga
 - Di produksi, variabel `STORAGE_*` (S3/R2/Supabase S3) dan `RESEND_API_KEY` + `EMAIL_FROM` wajib diatur untuk fitur unggah foto/bukti transfer dan lupa kata sandi.
 - Kontak situs & footer diatur lewat `NEXT_PUBLIC_CONTACT_*` dan `NEXT_PUBLIC_APP_URL` di `.env`.
 - Foto kamar dari seed (`/images/kamar-*.jpg`) belum ada di `public/images/`; kamar tanpa foto menampilkan placeholder, atau pemilik dapat mengunggah foto langsung dari `/admin/manajemenkos`.
+
+## Deploy Produksi (Vercel + Neon/Supabase)
+
+1. **Siapkan PostgreSQL & Object Storage**
+   - Buat database PostgreSQL di Neon/Supabase (aktifkan SSL dan *automated daily backup*).
+   - Siapkan bucket S3-compatible (Cloudflare R2 atau Supabase Storage S3) dengan akses publik untuk folder foto kamar dan bukti transfer.
+   - Siapkan akun Resend + domain pengirim terverifikasi (`EMAIL_FROM`) untuk email reset kata sandi.
+2. **Atur Environment Variables di Vercel**
+   - Wajib inti: `DATABASE_URL`, `SESSION_SECRET` (`openssl rand -base64 32`), `BANK_NAME`, `BANK_ACCOUNT_NUMBER`, `BANK_ACCOUNT_NAME`.
+   - Wajib media & email: `STORAGE_ENDPOINT`, `STORAGE_REGION`, `STORAGE_BUCKET`, `STORAGE_ACCESS_KEY_ID`, `STORAGE_SECRET_ACCESS_KEY`, `STORAGE_PUBLIC_URL`, `RESEND_API_KEY`, `EMAIL_FROM`.
+   - Situs & kontak: `NEXT_PUBLIC_APP_URL` (`https://domain-anda.com`), `NEXT_PUBLIC_SITE_NAME`, `NEXT_PUBLIC_CONTACT_EMAIL`, `NEXT_PUBLIC_CONTACT_PHONE`, `NEXT_PUBLIC_CONTACT_ADDRESS`.
+3. **Migrasi & Akun Pemilik Produksi**
+   - Jalankan `npx prisma migrate deploy` ke database produksi (atau jalankan sebagai bagian dari release step).
+   - Buat akun pemilik produksi menggunakan password kuat (`OWNER_EMAIL`, `OWNER_PASSWORD`) tanpa memasukkan data kamar dummy jika data kamar akan diinput langsung lewat `/admin/manajemenkos`.
+4. **Monitoring**
+   - Pasang uptime monitor (UptimeRobot / Better Stack) ke `GET https://domain-anda.com/api/health` (harus mengembalikan HTTP `200` dengan `database: "ok"`).

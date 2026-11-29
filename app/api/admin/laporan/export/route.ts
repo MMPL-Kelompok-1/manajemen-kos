@@ -1,15 +1,8 @@
 import { requireRole } from "@/lib/auth";
+import { csvCell } from "@/lib/csv";
 import { currentJakartaMonthKey, formatDate } from "@/lib/format";
 import { errorResponse } from "@/lib/http";
 import { getFinancialExportRows } from "@/lib/services/report";
-
-const FORMULA_PREFIX_RE = /^[=+\-@\t\r]/;
-
-function csvCell(value: string | number | null): string {
-  const raw = value === null ? "" : String(value);
-  const text = typeof value === "string" && FORMULA_PREFIX_RE.test(raw) ? `'${raw}` : raw;
-  return `"${text.replace(/"/g, '""')}"`;
-}
 
 // GET /api/admin/laporan/export?tahun=2026  (khusus pemilik)
 export async function GET(request: Request) {
