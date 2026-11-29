@@ -41,10 +41,6 @@ yarn-error.log*
 *.tsbuildinfo
 next-env.d.ts
 
-# runtime data (jangan di-commit)
-/data/registrations.json
-/data/payments.json
-
 # AI / agent tools (jangan di-push)
 AGENTS.md
 CLAUDE.md
