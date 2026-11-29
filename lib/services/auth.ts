@@ -14,7 +14,7 @@ export async function registerAccount(input: Record<string, unknown>): Promise<A
 
   if (!name) throw new ApiError("Nama lengkap wajib diisi", 400);
   if (!email || !EMAIL_RE.test(email)) {
-    throw new ApiError("Format email tidak valid (harus @gmail.com)", 400);
+    throw new ApiError("Format email tidak valid", 400);
   }
   if (!phone || !PHONE_RE.test(phone)) {
     throw new ApiError("Format nomor HP tidak valid (harus diawali 08/628, 10-13 digit)", 400);

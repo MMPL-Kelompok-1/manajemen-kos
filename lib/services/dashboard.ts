@@ -1,4 +1,4 @@
-import { RoleEnum, RoomStatusEnum } from "@prisma/client";
+import { OrderStatusEnum, RoleEnum, RoomStatusEnum } from "@prisma/client";
 import { ApiError } from "@/lib/errors";
 import { roomDisplayName, toAccount, toPayment, toRoomAsKos } from "@/lib/mappers";
 import { getBankInfo } from "@/lib/payment";
@@ -37,8 +37,23 @@ export async function getUserDashboard(registrationId: string): Promise<UserDash
   });
   if (!user) return null;
 
+  const now = new Date();
   const latestOrder = user.orders[user.orders.length - 1] ?? null;
-  const summary = deriveTenantStatus(user.orders);
+  const summary = deriveTenantStatus(user.orders, now);
+  const confirmedOrder =
+    user.orders.findLast((order) => order.status === OrderStatusEnum.confirmed) ?? null;
+  const activeOrder =
+    latestOrder &&
+    latestOrder.status !== OrderStatusEnum.cancelled &&
+    summary.paymentStatus !== "kedaluwarsa"
+      ? latestOrder
+      : confirmedOrder;
+  const latestConfirmedPayment =
+    confirmedOrder?.payments.reduce<(typeof confirmedOrder.payments)[number] | null>(
+      (latest, payment) =>
+        !latest || payment.expired_at.getTime() > latest.expired_at.getTime() ? payment : latest,
+      null,
+    ) ?? null;
 
   const orderHistory: ClientOrderHistory[] = user.orders.map((order) => ({
     orderId: order.id,
@@ -48,14 +63,22 @@ export async function getUserDashboard(registrationId: string): Promise<UserDash
     startDate: order.start_date.toISOString(),
     endDate: order.end_date.toISOString(),
     status: order.status,
-    payments: order.payments.map((payment) => toPayment(payment, order)),
+    payments: order.payments.map((payment) => toPayment(payment, order, now)),
   }));
 
+  const displayPayment =
+    activeOrder === latestOrder
+      ? latestOrder && summary.latestPayment
+        ? toPayment(summary.latestPayment, latestOrder, now)
+        : null
+      : confirmedOrder && latestConfirmedPayment
+        ? toPayment(latestConfirmedPayment, confirmedOrder, now)
+        : null;
+
   return {
-    account: toAccount(user, latestOrder?.room.room_number ?? null),
-    kos: latestOrder ? toRoomAsKos(latestOrder.room) : null,
-    payment:
-      latestOrder && summary.latestPayment ? toPayment(summary.latestPayment, latestOrder) : null,
+    account: toAccount(user, activeOrder?.room.room_number ?? null),
+    kos: activeOrder ? toRoomAsKos(activeOrder.room) : null,
+    payment: displayPayment,
     orderHistory,
     status: summary.status,
     lastPaidAt: summary.lastPaidAt,
@@ -82,6 +105,7 @@ export async function getAdminOverview(ownerId: string): Promise<AdminOverview> 
           select: {
             id: true,
             status: true,
+            end_date: true,
             room: { select: { name: true, room_number: true } },
             payments: { select: paymentSelect },
           },
@@ -118,13 +142,21 @@ export async function getAdminOverview(ownerId: string): Promise<AdminOverview> 
       user.orders,
       now,
     );
+    const confirmedOrder =
+      user.orders.findLast((order) => order.status === OrderStatusEnum.confirmed) ?? null;
+    const activeOrder =
+      latestOrder &&
+      latestOrder.status !== OrderStatusEnum.cancelled &&
+      paymentStatus !== "kedaluwarsa"
+        ? latestOrder
+        : confirmedOrder;
     return {
       registrationId: user.id,
       name: user.name,
       phone: user.phone,
       email: user.email,
-      kosName: latestOrder ? roomDisplayName(latestOrder.room) : null,
-      roomNumber: latestOrder?.room.room_number ?? null,
+      kosName: activeOrder ? roomDisplayName(activeOrder.room) : null,
+      roomNumber: activeOrder?.room.room_number ?? null,
       status,
       amount: latestPayment ? latestPayment.amount.toNumber() : null,
       paymentId:
@@ -150,7 +182,7 @@ export async function getAdminOverview(ownerId: string): Promise<AdminOverview> 
     payments: order.payments.map((payment) => ({
       id: payment.id,
       amount: payment.amount.toNumber(),
-      status: toPayment(payment, order).status,
+      status: toPayment(payment, order, now).status,
       expiredAt: payment.expired_at.toISOString(),
     })),
   }));

@@ -29,13 +29,17 @@ export function toAccount(
 type PaymentInput = Pick<PrismaPayment, "id" | "amount" | "status" | "method" | "paid_at" | "expired_at">;
 type OrderInput = Pick<PrismaOrder, "id" | "client_id" | "room_id" | "created_at" | "status">;
 
-export function toPayment(payment: PaymentInput, order: OrderInput): Payment {
+export function toPayment(
+  payment: PaymentInput,
+  order: OrderInput,
+  now: Date = new Date(),
+): Payment {
   return {
     id: payment.id,
     registrationId: order.client_id,
     kosId: order.room_id,
     amount: payment.amount.toNumber(),
-    status: derivePaymentStatus(payment, order),
+    status: derivePaymentStatus(payment, order, now),
     createdAt: order.created_at.toISOString(),
     updatedAt: (payment.paid_at ?? payment.expired_at).toISOString(),
     paidAt: payment.paid_at?.toISOString() ?? null,

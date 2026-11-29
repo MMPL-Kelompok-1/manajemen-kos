@@ -8,7 +8,8 @@ import type { TransactionManagementData, TransactionRow } from "@/lib/types";
 const TRANSACTION_LIMIT = 300;
 
 export async function getTransactionManagementData(): Promise<TransactionManagementData> {
-  const month = currentJakartaMonthKey();
+  const now = new Date();
+  const month = currentJakartaMonthKey(now);
   const { start, end } = jakartaMonthBounds(month);
 
   const [payments, received, pending, unpaid, totalCount] = await Promise.all([
@@ -52,6 +53,7 @@ export async function getTransactionManagementData(): Promise<TransactionManagem
     prisma.payment.aggregate({
       where: {
         status: PaymentStatusEnum.unpaid,
+        expired_at: { gt: now },
         order: { status: OrderStatusEnum.pending },
         OR: [{ method: null }, { method: { not: MANUAL_TRANSFER } }],
       },
@@ -61,9 +63,8 @@ export async function getTransactionManagementData(): Promise<TransactionManagem
     prisma.payment.count({ where: { order: { client: { role: RoleEnum.client } } } }),
   ]);
 
-  const now = new Date();
   const rows: TransactionRow[] = payments.map((payment) => {
-    const derived = toPayment(payment, payment.order);
+    const derived = toPayment(payment, payment.order, now);
     return {
       id: payment.id,
       orderId: payment.order.id,
@@ -82,8 +83,7 @@ export async function getTransactionManagementData(): Promise<TransactionManagem
       canConfirm:
         payment.status === PaymentStatusEnum.unpaid &&
         payment.method === MANUAL_TRANSFER &&
-        payment.order.status === OrderStatusEnum.pending &&
-        payment.expired_at > now,
+        payment.order.status === OrderStatusEnum.pending,
     };
   });
 

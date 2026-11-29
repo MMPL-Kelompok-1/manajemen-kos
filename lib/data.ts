@@ -1,7 +1,13 @@
 // Barrel lapisan data. Implementasi ada di lib/services/*; file ini menjaga import lama tetap jalan.
 export { ApiError } from "@/lib/errors";
 export { authenticateAccount, registerAccount } from "@/lib/services/auth";
-export { confirmPayment, createPayment, markPaymentPaid } from "@/lib/services/payment";
+export {
+  cancelPayment,
+  confirmPayment,
+  createPayment,
+  markPaymentPaid,
+  rejectPayment,
+} from "@/lib/services/payment";
 export {
   createRoom,
   getKos,

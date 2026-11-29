@@ -51,7 +51,54 @@ export function ConfirmPaymentButton({
   );
 }
 
-// Mengubah nomor kamar pada pesanan terakhir penghuni.
+// Tolak pembayaran manual yang sedang menunggu konfirmasi.
+export function RejectPaymentButton({
+  paymentId,
+  label = "Tolak",
+  fullWidth = false,
+}: {
+  paymentId: string;
+  label?: string;
+  fullWidth?: boolean;
+}) {
+  const router = useRouter();
+  const [loading, setLoading] = useState(false);
+  const [error, setError] = useState("");
+
+  async function reject() {
+    if (!window.confirm("Tolak konfirmasi pembayaran ini? Pesanan akan dibatalkan.")) return;
+    setLoading(true);
+    setError("");
+    try {
+      await postJson(`/api/admin/payments/${paymentId}/reject`);
+      router.refresh();
+    } catch (err) {
+      setError(errorMessage(err, "Gagal menolak pembayaran."));
+    } finally {
+      setLoading(false);
+    }
+  }
+
+  return (
+    <div className={fullWidth ? "w-full" : ""}>
+      <button
+        type="button"
+        onClick={reject}
+        disabled={loading}
+        className={`btn btn-ghost text-red-11 ${fullWidth ? "w-full" : "btn-sm"}`}
+      >
+        {loading ? "Memproses…" : label}
+      </button>
+      {error && (
+        <p role="alert" className="field-error max-w-[220px]">
+          {error}
+        </p>
+      )}
+    </div>
+  );
+}
+
+// Memindahkan penghuni ke nomor kamar lain yang tersedia pada pesanan aktif terakhir.
 export function RoomEditor({
   registrationId,
   initial,

@@ -2,7 +2,7 @@
 
 import { useMemo, useState } from "react";
 import { ReceiptText, Search } from "lucide-react";
-import { ConfirmPaymentButton } from "@/components/admin/TenantActions";
+import { ConfirmPaymentButton, RejectPaymentButton } from "@/components/admin/TenantActions";
 import StatusBadge from "@/components/StatusBadge";
 import CopyButton from "@/components/ui/CopyButton";
 import EmptyState from "@/components/ui/EmptyState";
@@ -222,7 +222,10 @@ export default function TransaksiView({ data }: { data: TransactionManagementDat
                         <div className="flex items-center gap-2">
                           <CopyButton value={row.id} label="kode pembayaran" />
                           {row.canConfirm && (
-                            <ConfirmPaymentButton paymentId={row.id} label="Konfirmasi" />
+                            <>
+                              <ConfirmPaymentButton paymentId={row.id} label="Konfirmasi" />
+                              <RejectPaymentButton paymentId={row.id} />
+                            </>
                           )}
                         </div>
                       </td>
@@ -259,7 +262,10 @@ export default function TransaksiView({ data }: { data: TransactionManagementDat
                   <div className="flex flex-wrap items-center gap-2">
                     <CopyButton value={row.id} label="kode pembayaran" />
                     {row.canConfirm && (
-                      <ConfirmPaymentButton paymentId={row.id} label="Konfirmasi pembayaran" />
+                      <>
+                        <ConfirmPaymentButton paymentId={row.id} label="Konfirmasi pembayaran" />
+                        <RejectPaymentButton paymentId={row.id} />
+                      </>
                     )}
                   </div>
                 </li>

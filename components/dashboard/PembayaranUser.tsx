@@ -39,7 +39,7 @@ const pemberitahuan: Partial<
   },
 };
 
-type Action = "paid" | "renew";
+type Action = "paid" | "renew" | "cancel";
 
 export default function PembayaranUser({ data }: { data: UserDashboardData }) {
   const router = useRouter();
@@ -165,7 +165,9 @@ export default function PembayaranUser({ data }: { data: UserDashboardData }) {
           <h2 id="cara-bayar" className="text-title">
             Transfer ke rekening berikut
           </h2>
-          <p className="mt-0.5 text-sm text-ink-11">Transfer tepat sesuai nominal agar pembayaran mudah dikonfirmasi.</p>
+          <p className="mt-0.5 text-sm text-ink-11">
+            Transfer tepat sesuai nominal sebelum {formatDate(payment.expiredAt)} agar pembayaran mudah dikonfirmasi.
+          </p>
 
           <div className="mt-4 divide-y divide-line">
             <div className="flex items-center justify-between gap-3 py-3">
@@ -186,14 +188,28 @@ export default function PembayaranUser({ data }: { data: UserDashboardData }) {
             </div>
           </div>
 
-          <button
-            type="button"
-            disabled={busy !== null}
-            onClick={() => run("paid", () => postJson(`/api/payments/${payment.id}/paid`))}
-            className="btn btn-primary mt-4 w-full"
-          >
-            {busy === "paid" ? "Memproses…" : "Saya sudah membayar"}
-          </button>
+          <div className="mt-4 flex flex-col gap-2 sm:flex-row">
+            <button
+              type="button"
+              disabled={busy !== null}
+              onClick={() => run("paid", () => postJson(`/api/payments/${payment.id}/paid`))}
+              className="btn btn-primary flex-1"
+            >
+              {busy === "paid" ? "Memproses…" : "Saya sudah membayar"}
+            </button>
+            <button
+              type="button"
+              disabled={busy !== null}
+              onClick={() => {
+                if (window.confirm("Batalkan pesanan dan tagihan ini?")) {
+                  void run("cancel", () => postJson(`/api/payments/${payment.id}/cancel`));
+                }
+              }}
+              className="btn btn-secondary sm:w-auto"
+            >
+              {busy === "cancel" ? "Membatalkan…" : "Batalkan pesanan"}
+            </button>
+          </div>
         </section>
       )}
 

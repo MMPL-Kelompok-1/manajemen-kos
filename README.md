@@ -42,8 +42,10 @@ POST  /api/auth/logout
 GET   /api/auth/me
 POST  /api/payments                      { kosId }                           penghuni
 POST  /api/payments/:id/paid                                                 penghuni, tagihan sendiri
+POST  /api/payments/:id/cancel                                               penghuni, batalkan tagihan belum dibayar
 POST  /api/admin/payments/:id/confirm                                        pemilik
-PATCH /api/admin/registrations/:id       { roomNumber }                      pemilik
+POST  /api/admin/payments/:id/reject                                         pemilik, tolak konfirmasi bayar
+PATCH /api/admin/registrations/:id       { roomNumber }                      pemilik, pindah kamar penghuni ke nomor kamar tersedia
 POST  /api/admin/rooms                   { roomNumber, name, area, price, ... } pemilik
 GET   /api/admin/laporan/export?tahun=YYYY                                    pemilik, CSV
 ```
@@ -54,7 +56,8 @@ GET   /api/admin/laporan/export?tahun=YYYY                                    pe
 app/                    route (halaman dan app/api)
 components/
   ui/                   komponen dasar: EmptyState, StatCard, Section, CopyButton, Segmented, status
-  layout/AppShell.tsx   shell admin dan penghuni
+  layout/AppShell.tsx   shell area penghuni
+  admin/AdminSidebar.tsx sidebar area pemilik
   admin/, dashboard/, auth/   tampilan per area
 lib/
   services/             logika bisnis per domain: auth, payment, room, dashboard, tenant, transaction, report

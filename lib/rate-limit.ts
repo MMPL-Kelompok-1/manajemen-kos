@@ -1,4 +1,5 @@
-// Disimpan di memori proses: ganti dengan penyimpanan bersama (mis. Redis) bila lebih dari satu instance.
+// Disimpan di memori proses; untuk deployment multi-instance atau serverless (mis. Vercel),
+// ganti dengan penyimpanan bersama (seperti Upstash Redis) agar rate limit konsisten.
 import { ApiError } from "@/lib/errors";
 
 type Window = { limit: number; windowMs: number };
@@ -43,8 +44,14 @@ export function resetHits(keys: string[]) {
 }
 
 export function clientIp(request: Request): string {
+  const cf = request.headers.get("cf-connecting-ip")?.trim();
+  if (cf) return cf;
+  const vercel = request.headers.get("x-vercel-forwarded-for")?.split(",")[0]?.trim();
+  if (vercel) return vercel;
+  const realIp = request.headers.get("x-real-ip")?.trim();
+  if (realIp) return realIp;
   const forwarded = request.headers.get("x-forwarded-for")?.split(",")[0]?.trim();
-  return forwarded || request.headers.get("x-real-ip")?.trim() || "unknown";
+  return forwarded || "unknown";
 }
 
 export const LOGIN_LIMIT: Window = { limit: 5, windowMs: 15 * 60 * 1000 };

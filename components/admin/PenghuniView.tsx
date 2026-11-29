@@ -3,7 +3,7 @@
 import { useMemo, useState } from "react";
 import Link from "next/link";
 import { Search, Users } from "lucide-react";
-import { ConfirmPaymentButton } from "@/components/admin/TenantActions";
+import { ConfirmPaymentButton, RejectPaymentButton } from "@/components/admin/TenantActions";
 import StatusBadge, { StatusDot } from "@/components/StatusBadge";
 import EmptyState from "@/components/ui/EmptyState";
 import Section from "@/components/ui/Section";
@@ -179,7 +179,10 @@ export default function PenghuniView({ data }: { data: TenantManagementData }) {
                             Detail
                           </Link>
                           {row.paymentId && row.paymentStatus === "menunggu_konfirmasi" && (
-                            <ConfirmPaymentButton paymentId={row.paymentId} label="Konfirmasi" />
+                            <>
+                              <ConfirmPaymentButton paymentId={row.paymentId} label="Konfirmasi" />
+                              <RejectPaymentButton paymentId={row.paymentId} />
+                            </>
                           )}
                         </div>
                       </td>
@@ -219,11 +222,18 @@ export default function PenghuniView({ data }: { data: TenantManagementData }) {
                       Lihat detail
                     </Link>
                     {row.paymentId && row.paymentStatus === "menunggu_konfirmasi" && (
-                      <ConfirmPaymentButton
-                        paymentId={row.paymentId}
-                        label="Konfirmasi pembayaran"
-                        fullWidth
-                      />
+                      <>
+                        <ConfirmPaymentButton
+                          paymentId={row.paymentId}
+                          label="Konfirmasi pembayaran"
+                          fullWidth
+                        />
+                        <RejectPaymentButton
+                          paymentId={row.paymentId}
+                          label="Tolak pembayaran"
+                          fullWidth
+                        />
+                      </>
                     )}
                   </div>
                 </li>

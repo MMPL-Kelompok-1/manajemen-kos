@@ -38,6 +38,8 @@ export const paymentStatus: Record<PaymentStatus, StatusInfo> = {
   menunggu_pembayaran: kosStatus.belum_bayar,
   menunggu_konfirmasi: kosStatus.menunggu_konfirmasi,
   lunas: kosStatus.lunas,
+  kedaluwarsa: { label: "Kedaluwarsa", tone: "red" },
+  dibatalkan: { label: "Dibatalkan", tone: "neutral" },
 };
 
 export const orderStatus: Record<OrderStatus, StatusInfo> = {

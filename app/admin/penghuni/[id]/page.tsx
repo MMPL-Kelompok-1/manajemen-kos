@@ -2,7 +2,7 @@ import { Suspense } from "react";
 import Link from "next/link";
 import { notFound, redirect } from "next/navigation";
 import { ArrowLeft, ClipboardList } from "lucide-react";
-import { ConfirmPaymentButton, RoomEditor } from "@/components/admin/TenantActions";
+import { ConfirmPaymentButton, RejectPaymentButton, RoomEditor } from "@/components/admin/TenantActions";
 import StatusBadge from "@/components/StatusBadge";
 import EmptyState from "@/components/ui/EmptyState";
 import Section from "@/components/ui/Section";
@@ -83,11 +83,18 @@ async function TenantDetailContent({ params }: { params: Promise<{ id: string }>
               <p className="text-sm text-ink-11">Penghuni belum memilih kamar.</p>
             )}
             {tenant.paymentId && tenant.paymentStatus === "menunggu_konfirmasi" && (
-              <ConfirmPaymentButton
-                paymentId={tenant.paymentId}
-                label="Konfirmasi pembayaran"
-                fullWidth
-              />
+              <>
+                <ConfirmPaymentButton
+                  paymentId={tenant.paymentId}
+                  label="Konfirmasi pembayaran"
+                  fullWidth
+                />
+                <RejectPaymentButton
+                  paymentId={tenant.paymentId}
+                  label="Tolak pembayaran"
+                  fullWidth
+                />
+              </>
             )}
           </div>
         </section>

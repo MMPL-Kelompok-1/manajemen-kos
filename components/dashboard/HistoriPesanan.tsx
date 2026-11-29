@@ -33,7 +33,9 @@ export default function HistoriPesanan({ orders }: { orders: Orders }) {
   const urut = [...orders].sort((a, b) => new Date(b.startDate).getTime() - new Date(a.startDate).getTime());
   const semuaTagihan = orders.flatMap((o) => o.payments);
   const totalDibayar = semuaTagihan.filter((p) => p.status === "lunas").reduce((jumlah, p) => jumlah + p.amount, 0);
-  const belumSelesai = semuaTagihan.filter((p) => p.status !== "lunas").length;
+  const belumSelesai = semuaTagihan.filter(
+    (p) => p.status === "menunggu_pembayaran" || p.status === "menunggu_konfirmasi",
+  ).length;
 
   return (
     <div className="space-y-6">

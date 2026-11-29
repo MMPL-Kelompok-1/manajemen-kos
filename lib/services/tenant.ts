@@ -1,4 +1,4 @@
-import { RoleEnum } from "@prisma/client";
+import { OrderStatusEnum, RoleEnum } from "@prisma/client";
 import { roomDisplayName, toPayment } from "@/lib/mappers";
 import { prisma } from "@/lib/prisma";
 import { deriveTenantStatus } from "@/lib/status";
@@ -35,6 +35,7 @@ export async function getTenantManagementData(): Promise<TenantManagementData> {
         select: {
           id: true,
           status: true,
+          end_date: true,
           room: { select: { name: true, room_number: true } },
           payments: { select: paymentSelect },
         },
@@ -49,13 +50,21 @@ export async function getTenantManagementData(): Promise<TenantManagementData> {
       user.orders,
       now,
     );
+    const confirmedOrder =
+      user.orders.findLast((order) => order.status === OrderStatusEnum.confirmed) ?? null;
+    const activeOrder =
+      latestOrder &&
+      latestOrder.status !== OrderStatusEnum.cancelled &&
+      paymentStatus !== "kedaluwarsa"
+        ? latestOrder
+        : confirmedOrder;
     return {
       registrationId: user.id,
       name: user.name,
       phone: user.phone,
       email: user.email,
-      kosName: latestOrder ? roomDisplayName(latestOrder.room) : null,
-      roomNumber: latestOrder?.room.room_number ?? null,
+      kosName: activeOrder ? roomDisplayName(activeOrder.room) : null,
+      roomNumber: activeOrder?.room.room_number ?? null,
       status,
       amount: latestPayment ? latestPayment.amount.toNumber() : null,
       paymentId: paymentStatus === "menunggu_konfirmasi" ? (latestPayment?.id ?? null) : null,
@@ -97,8 +106,17 @@ export async function getTenantDetail(tenantId: string): Promise<TenantDetail | 
   });
   if (!user) return null;
 
+  const now = new Date();
   const latestOrder = user.orders[user.orders.length - 1] ?? null;
-  const summary = deriveTenantStatus(user.orders);
+  const summary = deriveTenantStatus(user.orders, now);
+  const confirmedOrder =
+    user.orders.findLast((order) => order.status === OrderStatusEnum.confirmed) ?? null;
+  const activeOrder =
+    latestOrder &&
+    latestOrder.status !== OrderStatusEnum.cancelled &&
+    summary.paymentStatus !== "kedaluwarsa"
+      ? latestOrder
+      : confirmedOrder;
 
   const orders: ClientOrderHistory[] = user.orders.map((order) => ({
     orderId: order.id,
@@ -111,7 +129,7 @@ export async function getTenantDetail(tenantId: string): Promise<TenantDetail | 
     payments: order.payments
       .slice()
       .sort((a, b) => b.expired_at.getTime() - a.expired_at.getTime())
-      .map((payment) => toPayment(payment, order)),
+      .map((payment) => toPayment(payment, order, now)),
   }));
 
   return {
@@ -122,8 +140,8 @@ export async function getTenantDetail(tenantId: string): Promise<TenantDetail | 
     status: summary.status,
     lastPaidAt: summary.lastPaidAt,
     dueAt: summary.dueAt,
-    kosName: latestOrder ? roomDisplayName(latestOrder.room) : null,
-    roomNumber: latestOrder?.room.room_number ?? null,
+    kosName: activeOrder ? roomDisplayName(activeOrder.room) : null,
+    roomNumber: activeOrder?.room.room_number ?? null,
     amount: summary.latestPayment ? summary.latestPayment.amount.toNumber() : null,
     paymentId:
       summary.paymentStatus === "menunggu_konfirmasi" ? (summary.latestPayment?.id ?? null) : null,

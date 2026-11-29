@@ -25,7 +25,12 @@ export function getBankInfo(): BankInfo {
   return DEV_BANK_INFO;
 }
 
-export type PaymentStatus = "menunggu_pembayaran" | "menunggu_konfirmasi" | "lunas";
+export type PaymentStatus =
+  | "menunggu_pembayaran"
+  | "menunggu_konfirmasi"
+  | "lunas"
+  | "kedaluwarsa"
+  | "dibatalkan";
 
 export type PaymentResult = {
   payment: {

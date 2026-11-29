@@ -137,14 +137,11 @@ export default function AuthForms({ initialTab = "masuk", kosId = null, isModal 
               type="email"
               inputMode="email"
               autoComplete="email"
-              pattern={isRegister ? "[a-zA-Z0-9._%+\\-]+@gmail\\.com" : undefined}
-              title="Gunakan alamat Gmail (contoh: nama@gmail.com)"
-              placeholder="nama@gmail.com"
+              placeholder="nama@email.com"
               value={form.email}
               onChange={(e) => setForm({ ...form, email: e.target.value })}
               className="field"
             />
-            {isRegister && <span className="field-hint">Saat ini hanya alamat Gmail yang diterima.</span>}
           </label>
 
           <label className="block">
