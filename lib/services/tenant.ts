@@ -1,4 +1,5 @@
-import { RoleEnum } from "@prisma/client";
+import { OrderStatusEnum, RoleEnum, RoomStatusEnum } from "@prisma/client";
+import { ApiError } from "@/lib/errors";
 import { roomDisplayName, toPayment } from "@/lib/mappers";
 import { prisma } from "@/lib/prisma";
 import { deriveTenantStatus } from "@/lib/status";
@@ -17,6 +18,7 @@ const paymentSelect = {
   amount: true,
   status: true,
   method: true,
+  proof_url: true,
   paid_at: true,
   expired_at: true,
 } as const;
@@ -35,6 +37,7 @@ export async function getTenantManagementData(): Promise<TenantManagementData> {
         select: {
           id: true,
           status: true,
+          end_date: true,
           room: { select: { name: true, room_number: true } },
           payments: { select: paymentSelect },
         },
@@ -49,13 +52,22 @@ export async function getTenantManagementData(): Promise<TenantManagementData> {
       user.orders,
       now,
     );
+    const confirmedOrder =
+      user.orders.findLast((order) => order.status === OrderStatusEnum.confirmed) ?? null;
+    const activeOrder =
+      latestOrder &&
+      latestOrder.status !== OrderStatusEnum.cancelled &&
+      latestOrder.status !== OrderStatusEnum.completed &&
+      paymentStatus !== "kedaluwarsa"
+        ? latestOrder
+        : confirmedOrder;
     return {
       registrationId: user.id,
       name: user.name,
       phone: user.phone,
       email: user.email,
-      kosName: latestOrder ? roomDisplayName(latestOrder.room) : null,
-      roomNumber: latestOrder?.room.room_number ?? null,
+      kosName: activeOrder ? roomDisplayName(activeOrder.room) : null,
+      roomNumber: activeOrder?.room.room_number ?? null,
       status,
       amount: latestPayment ? latestPayment.amount.toNumber() : null,
       paymentId: paymentStatus === "menunggu_konfirmasi" ? (latestPayment?.id ?? null) : null,
@@ -97,8 +109,18 @@ export async function getTenantDetail(tenantId: string): Promise<TenantDetail | 
   });
   if (!user) return null;
 
+  const now = new Date();
   const latestOrder = user.orders[user.orders.length - 1] ?? null;
-  const summary = deriveTenantStatus(user.orders);
+  const summary = deriveTenantStatus(user.orders, now);
+  const confirmedOrder =
+    user.orders.findLast((order) => order.status === OrderStatusEnum.confirmed) ?? null;
+  const activeOrder =
+    latestOrder &&
+    latestOrder.status !== OrderStatusEnum.cancelled &&
+    latestOrder.status !== OrderStatusEnum.completed &&
+    summary.paymentStatus !== "kedaluwarsa"
+      ? latestOrder
+      : confirmedOrder;
 
   const orders: ClientOrderHistory[] = user.orders.map((order) => ({
     orderId: order.id,
@@ -111,7 +133,7 @@ export async function getTenantDetail(tenantId: string): Promise<TenantDetail | 
     payments: order.payments
       .slice()
       .sort((a, b) => b.expired_at.getTime() - a.expired_at.getTime())
-      .map((payment) => toPayment(payment, order)),
+      .map((payment) => toPayment(payment, order, now)),
   }));
 
   return {
@@ -122,12 +144,74 @@ export async function getTenantDetail(tenantId: string): Promise<TenantDetail | 
     status: summary.status,
     lastPaidAt: summary.lastPaidAt,
     dueAt: summary.dueAt,
-    kosName: latestOrder ? roomDisplayName(latestOrder.room) : null,
-    roomNumber: latestOrder?.room.room_number ?? null,
+    kosName: activeOrder ? roomDisplayName(activeOrder.room) : null,
+    roomNumber: activeOrder?.room.room_number ?? null,
     amount: summary.latestPayment ? summary.latestPayment.amount.toNumber() : null,
     paymentId:
       summary.paymentStatus === "menunggu_konfirmasi" ? (summary.latestPayment?.id ?? null) : null,
     paymentStatus: summary.paymentStatus,
     orders,
   };
+}
+
+export async function checkoutTenant(
+  registrationId: string,
+  ownerId: string,
+): Promise<{ ok: true; roomNumbers: string[] }> {
+  return prisma.$transaction(
+    async (tx) => {
+      const owner = await tx.user.findFirst({ where: { id: ownerId, role: RoleEnum.owner } });
+      if (!owner) throw new ApiError("Unauthorized", 403);
+
+      const confirmedOrders = await tx.order.findMany({
+        where: { client_id: registrationId, status: OrderStatusEnum.confirmed },
+        orderBy: { created_at: "desc" },
+        include: { room: { select: { id: true, room_number: true } } },
+      });
+      if (confirmedOrders.length === 0) {
+        throw new ApiError("Penghuni tidak sedang menempati kamar aktif", 409);
+      }
+
+      const now = new Date();
+      await tx.order.updateMany({
+        where: { client_id: registrationId, status: OrderStatusEnum.pending },
+        data: { status: OrderStatusEnum.cancelled },
+      });
+
+      await tx.order.updateMany({
+        where: { client_id: registrationId, status: OrderStatusEnum.confirmed },
+        data: { status: OrderStatusEnum.completed },
+      });
+
+      const latestConfirmed = confirmedOrders[0];
+      if (latestConfirmed && latestConfirmed.end_date > now) {
+        await tx.order.update({
+          where: { id: latestConfirmed.id },
+          data: { end_date: now },
+        });
+      }
+
+      const uniqueRoomIds = [...new Set(confirmedOrders.map((order) => order.room_id))];
+      for (const roomId of uniqueRoomIds) {
+        const otherOccupant = await tx.order.findFirst({
+          where: {
+            room_id: roomId,
+            status: OrderStatusEnum.confirmed,
+            client_id: { not: registrationId },
+          },
+          select: { id: true },
+        });
+        if (!otherOccupant) {
+          await tx.room.update({
+            where: { id: roomId },
+            data: { status: RoomStatusEnum.available },
+          });
+        }
+      }
+
+      const roomNumbers = [...new Set(confirmedOrders.map((order) => order.room.room_number))];
+      return { ok: true, roomNumbers };
+    },
+    { isolationLevel: "Serializable" },
+  );
 }

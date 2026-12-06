@@ -33,7 +33,7 @@ export default function ProductExplorer({ items = [] }: { items?: Kos[] }) {
         </div>
       ) : (
         <div className="mt-6 grid gap-4 sm:grid-cols-2 lg:grid-cols-3">
-          {items.map((item, index) => {
+          {items.map((item) => {
             const href = `/kos/${encodeURIComponent(item.id)}`;
             const full = item.roomsLeft <= 0;
             return (

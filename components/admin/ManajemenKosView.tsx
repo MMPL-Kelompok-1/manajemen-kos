@@ -1,10 +1,11 @@
 "use client";
 
 import { useMemo, useState } from "react";
-import { BedDouble, Plus, Search } from "lucide-react";
+import { BedDouble, Pencil, Plus, Search } from "lucide-react";
 import ListingImage from "@/components/ListingImage";
 import { StatusDot } from "@/components/StatusBadge";
 import AddRoomDialog from "@/components/admin/AddRoomDialog";
+import EditRoomDialog from "@/components/admin/EditRoomDialog";
 import EmptyState from "@/components/ui/EmptyState";
 import Section from "@/components/ui/Section";
 import Segmented from "@/components/ui/Segmented";
@@ -12,12 +13,13 @@ import StatCard from "@/components/ui/StatCard";
 import type { RoomManagementData } from "@/lib/data";
 import { formatRupiah, formatRupiahCompact } from "@/lib/format";
 
-type StatusFilter = "ALL" | "TERISI" | "SIAP HUNI";
+type StatusFilter = "ALL" | "TERISI" | "SIAP HUNI" | "PERAWATAN";
 const SEMUA_LANTAI = "";
 
 export default function ManajemenKosView({ initialData }: { initialData: RoomManagementData }) {
   const { stats, roomTypes, units } = initialData;
   const [addOpen, setAddOpen] = useState(false);
+  const [editingUnit, setEditingUnit] = useState<RoomManagementData["units"][number] | null>(null);
   const [searchQuery, setSearchQuery] = useState("");
   const [statusFilter, setStatusFilter] = useState<StatusFilter>("ALL");
   const [floor, setFloor] = useState(SEMUA_LANTAI);
@@ -32,6 +34,7 @@ export default function ManajemenKosView({ initialData }: { initialData: RoomMan
     () => ({
       terisi: units.filter((u) => u.status === "TERISI").length,
       kosong: units.filter((u) => u.status === "SIAP HUNI").length,
+      perawatan: units.filter((u) => u.status === "PERAWATAN").length,
     }),
     [units],
   );
@@ -230,6 +233,7 @@ export default function ManajemenKosView({ initialData }: { initialData: RoomMan
                     { value: "ALL", label: `Semua (${units.length})` },
                     { value: "TERISI", label: `Terisi (${counts.terisi})` },
                     { value: "SIAP HUNI", label: `Kosong (${counts.kosong})` },
+                    { value: "PERAWATAN", label: `Perawatan (${counts.perawatan})` },
                   ]}
                 />
               </>
@@ -259,6 +263,9 @@ export default function ManajemenKosView({ initialData }: { initialData: RoomMan
                         <th scope="col">Tarif</th>
                         <th scope="col">Status</th>
                         <th scope="col">Penyewa</th>
+                        <th scope="col">
+                          <span className="sr-only">Aksi</span>
+                        </th>
                       </tr>
                     </thead>
                     <tbody>
@@ -283,6 +290,16 @@ export default function ManajemenKosView({ initialData }: { initialData: RoomMan
                               "–"
                             )}
                           </td>
+                          <td>
+                            <button
+                              type="button"
+                              onClick={() => setEditingUnit(unit)}
+                              className="btn btn-secondary btn-sm"
+                            >
+                              <Pencil size={13} aria-hidden="true" />
+                              Edit
+                            </button>
+                          </td>
                         </tr>
                       ))}
                     </tbody>
@@ -298,6 +315,7 @@ export default function ManajemenKosView({ initialData }: { initialData: RoomMan
       )}
 
       {addOpen && <AddRoomDialog onClose={() => setAddOpen(false)} />}
+      {editingUnit && <EditRoomDialog unit={editingUnit} onClose={() => setEditingUnit(null)} />}
     </div>
   );
 }

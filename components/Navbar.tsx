@@ -15,10 +15,30 @@ const NAV_ITEMS = [
   { id: "contact", label: "Kontak", icon: Phone },
 ] as const;
 
+type SessionUser = { id: string; role: "client" | "owner" };
+
 export default function Navbar() {
   const [activeId, setActiveId] = useState<string>("home");
+  const [sessionUser, setSessionUser] = useState<SessionUser | null>(null);
   const { openModal } = useAuthModal();
   const router = useRouter();
+
+  useEffect(() => {
+    const controller = new AbortController();
+    fetch("/api/auth/me", { signal: controller.signal, cache: "no-store" })
+      .then((res) => (res.ok ? res.json() : null))
+      .then((data: { authenticated?: boolean; user?: SessionUser | null } | null) => {
+        if (data?.authenticated && data.user) {
+          setSessionUser(data.user);
+        } else {
+          setSessionUser(null);
+        }
+      })
+      .catch(() => {
+        // Abaikan pembatalan atau gangguan jaringan sementara.
+      });
+    return () => controller.abort();
+  }, []);
 
   // Deteksi section aktif saat di-scroll agar icon bottom bar ikut menyala
   useEffect(() => {
@@ -86,20 +106,31 @@ export default function Navbar() {
           {/* Aksi Kanan (Theme & Auth) */}
           <div className="flex items-center gap-2">
             <ThemeToggle />
-            <button
-              type="button"
-              onClick={() => openModal("masuk")}
-              className="btn btn-ghost btn-sm"
-            >
-              Masuk
-            </button>
-            <button
-              type="button"
-              onClick={() => openModal("daftar")}
-              className="btn btn-secondary btn-sm"
-            >
-              Daftar
-            </button>
+            {sessionUser ? (
+              <Link
+                href={sessionUser.role === "owner" ? "/admin/dashboard" : "/dashboard"}
+                className="btn btn-primary btn-sm"
+              >
+                Dashboard
+              </Link>
+            ) : (
+              <>
+                <button
+                  type="button"
+                  onClick={() => openModal("masuk")}
+                  className="btn btn-ghost btn-sm"
+                >
+                  Masuk
+                </button>
+                <button
+                  type="button"
+                  onClick={() => openModal("daftar")}
+                  className="btn btn-secondary btn-sm"
+                >
+                  Daftar
+                </button>
+              </>
+            )}
           </div>
         </div>
       </header>

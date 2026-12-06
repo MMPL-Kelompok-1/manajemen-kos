@@ -1,6 +1,7 @@
 "use client";
 
 import { useState, type FormEvent } from "react";
+import Link from "next/link";
 import { useRouter } from "next/navigation";
 import { X } from "lucide-react";
 import Segmented from "@/components/ui/Segmented";
@@ -137,14 +138,11 @@ export default function AuthForms({ initialTab = "masuk", kosId = null, isModal 
               type="email"
               inputMode="email"
               autoComplete="email"
-              pattern={isRegister ? "[a-zA-Z0-9._%+\\-]+@gmail\\.com" : undefined}
-              title="Gunakan alamat Gmail (contoh: nama@gmail.com)"
-              placeholder="nama@gmail.com"
+              placeholder="nama@email.com"
               value={form.email}
               onChange={(e) => setForm({ ...form, email: e.target.value })}
               className="field"
             />
-            {isRegister && <span className="field-hint">Saat ini hanya alamat Gmail yang diterima.</span>}
           </label>
 
           <label className="block">
@@ -160,6 +158,18 @@ export default function AuthForms({ initialTab = "masuk", kosId = null, isModal 
               className="field"
             />
           </label>
+
+          {!isRegister && (
+            <div className="-mt-1 text-right">
+              <Link
+                href="/lupa-sandi"
+                onClick={() => onClose?.()}
+                className="text-xs text-ink-11 underline underline-offset-4 hover:text-ink-12"
+              >
+                Lupa kata sandi?
+              </Link>
+            </div>
+          )}
 
           {error && (
             <p role="alert" className="field-error">

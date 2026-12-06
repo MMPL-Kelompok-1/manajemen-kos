@@ -1,5 +1,5 @@
 import { redirect } from "next/navigation";
-import { Building2, ChartColumn, LayoutDashboard, ReceiptText, Users } from "lucide-react";
+import { Building2, ChartColumn, LayoutDashboard, ReceiptText, UserCog, Users } from "lucide-react";
 import { getSession } from "@/lib/auth";
 import AdminSidebar from "@/components/admin/AdminSidebar";
 import type { NavItem } from "@/components/layout/AppShell";
@@ -14,6 +14,7 @@ const navItems: NavItem[] = [
   { label: "Transaksi & pembayaran", href: "/admin/transaksi", icon: <ReceiptText /> },
   { label: "Laporan keuangan", href: "/admin/laporan", icon: <ChartColumn /> },
   { label: "Manajemen kos & kamar", href: "/admin/manajemenkos", icon: <Building2 /> },
+  { label: "Akun", href: "/admin/akun", icon: <UserCog /> },
 ];
 
 export default async function AdminLayout({ children }: { children: React.ReactNode }) {

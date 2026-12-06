@@ -1,12 +1,8 @@
 import { requireRole } from "@/lib/auth";
+import { csvCell } from "@/lib/csv";
 import { currentJakartaMonthKey, formatDate } from "@/lib/format";
 import { errorResponse } from "@/lib/http";
 import { getFinancialExportRows } from "@/lib/services/report";
-
-function csvCell(value: string | number | null): string {
-  const text = value === null ? "" : String(value);
-  return `"${text.replace(/"/g, '""')}"`;
-}
 
 // GET /api/admin/laporan/export?tahun=2026  (khusus pemilik)
 export async function GET(request: Request) {

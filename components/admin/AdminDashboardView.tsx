@@ -2,7 +2,7 @@
 
 import { useMemo, useState } from "react";
 import { ClipboardList, Search, Users } from "lucide-react";
-import { ConfirmPaymentButton, RoomEditor } from "@/components/admin/TenantActions";
+import { ConfirmPaymentButton, RejectPaymentButton, RoomEditor } from "@/components/admin/TenantActions";
 import StatusBadge, { StatusDot } from "@/components/StatusBadge";
 import CopyButton from "@/components/ui/CopyButton";
 import EmptyState from "@/components/ui/EmptyState";
@@ -118,9 +118,22 @@ export default function AdminDashboardView({ overview }: { overview?: AdminOverv
                           </div>
                           <div className="flex flex-wrap items-center gap-2">
                             <StatusBadge kind="payment" status={payment.status} />
+                            {payment.proofUrl && (
+                              <a
+                                href={payment.proofUrl}
+                                target="_blank"
+                                rel="noopener noreferrer"
+                                className="btn btn-ghost btn-sm"
+                              >
+                                Lihat bukti
+                              </a>
+                            )}
                             <CopyButton value={payment.id} label="kode pembayaran" />
                             {order.status === "pending" && payment.status === "menunggu_konfirmasi" && (
-                              <ConfirmPaymentButton paymentId={payment.id} label="Setujui pembayaran" />
+                              <>
+                                <ConfirmPaymentButton paymentId={payment.id} label="Setujui pembayaran" />
+                                <RejectPaymentButton paymentId={payment.id} />
+                              </>
                             )}
                           </div>
                         </li>
@@ -272,8 +285,11 @@ export default function AdminDashboardView({ overview }: { overview?: AdminOverv
                       <td className="whitespace-nowrap">{formatDate(row.lastPaidAt)}</td>
                       <td className="whitespace-nowrap">{formatDate(row.dueAt)}</td>
                       <td>
-                        {row.paymentId && row.paymentStatus !== "lunas" && (
-                          <ConfirmPaymentButton paymentId={row.paymentId} label="Konfirmasi lunas" />
+                        {row.paymentId && row.paymentStatus === "menunggu_konfirmasi" && (
+                          <div className="flex items-center gap-2">
+                            <ConfirmPaymentButton paymentId={row.paymentId} label="Konfirmasi lunas" />
+                            <RejectPaymentButton paymentId={row.paymentId} />
+                          </div>
                         )}
                       </td>
                     </tr>
@@ -305,11 +321,14 @@ export default function AdminDashboardView({ overview }: { overview?: AdminOverv
                     ]}
                   />
 
-                  {(row.kosName || (row.paymentId && row.paymentStatus !== "lunas")) && (
+                  {(row.kosName || (row.paymentId && row.paymentStatus === "menunggu_konfirmasi")) && (
                     <div className="flex flex-col gap-3">
                       {row.kosName && <RoomEditor registrationId={row.registrationId} initial={row.roomNumber} />}
-                      {row.paymentId && row.paymentStatus !== "lunas" && (
-                        <ConfirmPaymentButton paymentId={row.paymentId} label="Konfirmasi lunas" fullWidth />
+                      {row.paymentId && row.paymentStatus === "menunggu_konfirmasi" && (
+                        <>
+                          <ConfirmPaymentButton paymentId={row.paymentId} label="Konfirmasi lunas" fullWidth />
+                          <RejectPaymentButton paymentId={row.paymentId} label="Tolak pembayaran" fullWidth />
+                        </>
                       )}
                     </div>
                   )}

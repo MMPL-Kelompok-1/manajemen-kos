@@ -2,7 +2,7 @@
 
 import { useMemo, useState } from "react";
 import { ReceiptText, Search } from "lucide-react";
-import { ConfirmPaymentButton } from "@/components/admin/TenantActions";
+import { ConfirmPaymentButton, RejectPaymentButton } from "@/components/admin/TenantActions";
 import StatusBadge from "@/components/StatusBadge";
 import CopyButton from "@/components/ui/CopyButton";
 import EmptyState from "@/components/ui/EmptyState";
@@ -220,9 +220,22 @@ export default function TransaksiView({ data }: { data: TransactionManagementDat
                       <td className="whitespace-nowrap">{formatDate(row.expiredAt)}</td>
                       <td>
                         <div className="flex items-center gap-2">
+                          {row.proofUrl && (
+                            <a
+                              href={row.proofUrl}
+                              target="_blank"
+                              rel="noopener noreferrer"
+                              className="btn btn-ghost btn-sm"
+                            >
+                              Lihat bukti
+                            </a>
+                          )}
                           <CopyButton value={row.id} label="kode pembayaran" />
                           {row.canConfirm && (
-                            <ConfirmPaymentButton paymentId={row.id} label="Konfirmasi" />
+                            <>
+                              <ConfirmPaymentButton paymentId={row.id} label="Konfirmasi" />
+                              <RejectPaymentButton paymentId={row.id} />
+                            </>
                           )}
                         </div>
                       </td>
@@ -257,9 +270,22 @@ export default function TransaksiView({ data }: { data: TransactionManagementDat
                   />
 
                   <div className="flex flex-wrap items-center gap-2">
+                    {row.proofUrl && (
+                      <a
+                        href={row.proofUrl}
+                        target="_blank"
+                        rel="noopener noreferrer"
+                        className="btn btn-secondary btn-sm"
+                      >
+                        Lihat bukti
+                      </a>
+                    )}
                     <CopyButton value={row.id} label="kode pembayaran" />
                     {row.canConfirm && (
-                      <ConfirmPaymentButton paymentId={row.id} label="Konfirmasi pembayaran" />
+                      <>
+                        <ConfirmPaymentButton paymentId={row.id} label="Konfirmasi pembayaran" />
+                        <RejectPaymentButton paymentId={row.id} />
+                      </>
                     )}
                   </div>
                 </li>

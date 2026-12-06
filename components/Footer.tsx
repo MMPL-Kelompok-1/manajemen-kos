@@ -4,10 +4,7 @@ import Link from "next/link";
 import { Mail, MapPin, Phone } from "lucide-react";
 import { useAuthModal } from "@/components/auth/AuthModalContext";
 import { scrollToTarget } from "@/components/providers/SmoothScrollProvider";
-
-// Ubah kontak di sini.
-const EMAIL = "KosanKu@gmail.com";
-const TELEPON = "+62 1234 5678 9012";
+import { siteConfig } from "@/lib/site";
 
 // Sama dengan menu di Navbar supaya tujuannya seragam.
 const menu = [
@@ -39,7 +36,7 @@ export default function Footer() {
         <div className="grid gap-10 sm:grid-cols-2 md:grid-cols-3">
           <div className="sm:col-span-2 md:col-span-1">
             <Link href="/" className="font-headline text-[17px] text-ink-12">
-              KosanKu
+              {siteConfig.name}
             </Link>
             <p className="mt-3 max-w-xs text-sm text-ink-11 max-md:text-[15px]">
               Kos nyaman dengan harga yang jelas dan pembayaran yang mudah.
@@ -77,30 +74,33 @@ export default function Footer() {
             <p className={labelClass}>Kontak</p>
             <ul className="mt-3 flex flex-col gap-3">
               <li>
-                <a href={`mailto:${EMAIL}`} className={`${kontakClass} transition-colors duration-150 hover:text-ink-12`}>
+                <a
+                  href={`mailto:${siteConfig.contactEmail}`}
+                  className={`${kontakClass} transition-colors duration-150 hover:text-ink-12`}
+                >
                   <Mail size={16} className="shrink-0 text-ink-10" aria-hidden="true" />
-                  <span className="break-all">{EMAIL}</span>
+                  <span className="break-all">{siteConfig.contactEmail}</span>
                 </a>
               </li>
               <li>
                 <a
-                  href={`tel:${TELEPON.replace(/\s/g, "")}`}
+                  href={`tel:${siteConfig.contactPhone.replace(/\s/g, "")}`}
                   className={`${kontakClass} transition-colors duration-150 hover:text-ink-12`}
                 >
                   <Phone size={16} className="shrink-0 text-ink-10" aria-hidden="true" />
-                  {TELEPON}
+                  {siteConfig.contactPhone}
                 </a>
               </li>
               <li className={kontakClass}>
                 <MapPin size={16} className="shrink-0 text-ink-10" aria-hidden="true" />
-                Dekat kampus dan pusat kota
+                {siteConfig.contactAddress}
               </li>
             </ul>
           </div>
         </div>
 
         <div className="hairline-t mt-10 flex items-center justify-between gap-4 pt-6 pb-[env(safe-area-inset-bottom)]">
-          <p className="text-meta">© KosanKu. Semua hak dilindungi.</p>
+          <p className="text-meta">© {siteConfig.name}. Semua hak dilindungi.</p>
           <a
             href="#home"
             onClick={(e) => handleNavClick(e, "home")}

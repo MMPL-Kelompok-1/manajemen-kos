@@ -1,7 +1,13 @@
+import { Suspense } from "react";
 import Link from "next/link";
 import { notFound, redirect } from "next/navigation";
 import { ArrowLeft, ClipboardList } from "lucide-react";
-import { ConfirmPaymentButton, RoomEditor } from "@/components/admin/TenantActions";
+import {
+  CheckoutTenantButton,
+  ConfirmPaymentButton,
+  RejectPaymentButton,
+  RoomEditor,
+} from "@/components/admin/TenantActions";
 import StatusBadge from "@/components/StatusBadge";
 import EmptyState from "@/components/ui/EmptyState";
 import Section from "@/components/ui/Section";
@@ -12,7 +18,15 @@ import { formatDate, formatRupiah } from "@/lib/format";
 
 const KOSONG = "–";
 
-export default async function TenantDetailPage({ params }: { params: Promise<{ id: string }> }) {
+export default function TenantDetailPage({ params }: { params: Promise<{ id: string }> }) {
+  return (
+    <Suspense fallback={<TenantDetailSkeleton />}>
+      <TenantDetailContent params={params} />
+    </Suspense>
+  );
+}
+
+async function TenantDetailContent({ params }: { params: Promise<{ id: string }> }) {
   const session = await getSession();
 
   if (!session) redirect("/login");
@@ -74,11 +88,21 @@ export default async function TenantDetailPage({ params }: { params: Promise<{ i
               <p className="text-sm text-ink-11">Penghuni belum memilih kamar.</p>
             )}
             {tenant.paymentId && tenant.paymentStatus === "menunggu_konfirmasi" && (
-              <ConfirmPaymentButton
-                paymentId={tenant.paymentId}
-                label="Konfirmasi pembayaran"
-                fullWidth
-              />
+              <>
+                <ConfirmPaymentButton
+                  paymentId={tenant.paymentId}
+                  label="Konfirmasi pembayaran"
+                  fullWidth
+                />
+                <RejectPaymentButton
+                  paymentId={tenant.paymentId}
+                  label="Tolak pembayaran"
+                  fullWidth
+                />
+              </>
+            )}
+            {(tenant.status === "lunas" || tenant.status === "terlambat") && tenant.roomNumber && (
+              <CheckoutTenantButton registrationId={tenant.id} fullWidth />
             )}
           </div>
         </section>
@@ -134,7 +158,19 @@ export default async function TenantDetailPage({ params }: { params: Promise<{ i
                                 : `Batas bayar ${formatDate(payment.expiredAt)}`}
                             </p>
                           </div>
-                          <StatusBadge kind="payment" status={payment.status} />
+                          <div className="flex items-center gap-2">
+                            {payment.proofUrl && (
+                              <a
+                                href={payment.proofUrl}
+                                target="_blank"
+                                rel="noopener noreferrer"
+                                className="btn btn-ghost btn-sm"
+                              >
+                                Lihat bukti
+                              </a>
+                            )}
+                            <StatusBadge kind="payment" status={payment.status} />
+                          </div>
                         </li>
                       ))}
                     </ul>
@@ -144,6 +180,33 @@ export default async function TenantDetailPage({ params }: { params: Promise<{ i
           </ul>
         )}
       </Section>
+    </div>
+  );
+}
+
+function TenantDetailSkeleton() {
+  return (
+    <div role="status" className="mx-auto max-w-[1000px] space-y-8 px-5 py-6 pb-12 md:px-6 md:py-8">
+      <span className="sr-only">Memuat…</span>
+      <div className="space-y-3">
+        <span className="skeleton h-8 w-48" />
+        <span className="skeleton h-7 w-56 max-w-full" />
+        <span className="skeleton h-5 w-64 max-w-full" />
+      </div>
+      <div className="grid grid-cols-1 gap-4 md:grid-cols-2">
+        <div className="surface-raised space-y-4 p-5">
+          <span className="skeleton h-6 w-36" />
+          <span className="skeleton h-20 w-full" />
+        </div>
+        <div className="surface-raised space-y-4 p-5">
+          <span className="skeleton h-6 w-36" />
+          <span className="skeleton h-20 w-full" />
+        </div>
+      </div>
+      <div className="surface-raised space-y-3 p-5">
+        <span className="skeleton h-6 w-40" />
+        <span className="skeleton h-24 w-full" />
+      </div>
     </div>
   );
 }

@@ -16,7 +16,7 @@ export default function AdminDashboardPage() {
 async function AdminDashboardContent() {
   const session = await getSession();
 
-  if (!session) redirect("/");
+  if (!session) redirect("/login");
   if (session.role !== "owner") redirect("/dashboard");
 
   const overview = await getAdminOverview(session.id);
