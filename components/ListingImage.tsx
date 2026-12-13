@@ -2,8 +2,7 @@
 
 import { useEffect, useRef, useState } from "react";
 
-// Menampilkan foto properti. Jika file belum ada, tampilkan placeholder abu-abu.
-export default function ListingImage({
+function ListingImageInner({
   src,
   alt,
   className = "",
@@ -41,4 +40,18 @@ export default function ListingImage({
       className={`h-full w-full object-cover ${className}`}
     />
   );
+}
+
+// Menampilkan foto properti. Jika file belum ada, tampilkan placeholder abu-abu.
+// key={src} memastikan state error di-reset saat URL gambar berubah (misal setelah upload baru).
+export default function ListingImage({
+  src,
+  alt,
+  className = "",
+}: {
+  src: string;
+  alt: string;
+  className?: string;
+}) {
+  return <ListingImageInner key={src} src={src} alt={alt} className={className} />;
 }

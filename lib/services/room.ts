@@ -335,10 +335,24 @@ export async function getRoomManagementData(): Promise<RoomManagementData> {
     const floor = room.area ? room.area.split("-")[0].trim() : "Lantai 1";
     const typeName = roomDisplayName(room);
 
+    const preferredImage =
+      room.photos.find((p) => p.startsWith("https://") || p.startsWith("/uploads/")) ??
+      room.photos[0] ??
+      "";
+    const isUploadedOrExternal = (url: string) =>
+      url.startsWith("https://") || url.startsWith("/uploads/");
+
     const existing = typeMap.get(typeName);
     if (existing) {
       existing.total++;
       if (status === "SIAP HUNI") existing.available++;
+      if (
+        preferredImage &&
+        (!existing.image ||
+          (!isUploadedOrExternal(existing.image) && isUploadedOrExternal(preferredImage)))
+      ) {
+        existing.image = preferredImage;
+      }
     } else {
       typeMap.set(typeName, {
         id: room.id,
@@ -348,7 +362,7 @@ export async function getRoomManagementData(): Promise<RoomManagementData> {
         total: 1,
         size: room.room_size || "3 x 4 m",
         floor: floor.replace("Lantai", "Lt."),
-        image: room.photos[0] ?? "",
+        image: preferredImage,
         facilities: room.facilities,
       });
     }
